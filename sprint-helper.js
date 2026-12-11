@@ -3782,25 +3782,114 @@ var s4tOpenCardsList = (function () {
     }
     function renderCards() {
         var list = $('<div>'), cards = candidates();
-        overlay.find('.s4t-cards-count').text(cards.filter(function (c) { return !state.excludedCardIds.has(c.id); }).length + ' selected / ' + cards.length + ' cards');
+        var selectedCount = cards.filter(function (c) { return !state.excludedCardIds.has(c.id); }).length;
+        overlay.find('.s4t-cards-count').text(selectedCount + ' selected / ' + cards.length + ' cards');
         var listsById = new Map(boardData.lists.map(function (list) { return [list.id, list]; }));
         var membersById = new Map(boardData.members.map(function (member, index) { return [member.id, { member: member, order: index }]; }));
+        var labelsById = new Map((boardData.labels || []).map(function (l) { return [l.id, l]; }));
+
+        // Group cards by board list order
+        var cardsByList = new Map();
+        boardData.lists.forEach(function (l) { cardsByList.set(l.id, []); });
+        var unassignedListCards = [];
         cards.forEach(function (c) {
-            var input = $('<input type="checkbox">').attr({ 'data-card-id': c.id, 'aria-label': 'Select ' + c.name }).prop('checked', !state.excludedCardIds.has(c.id)).on('change', function () {
+            if (cardsByList.has(c.idList)) cardsByList.get(c.idList).push(c);
+            else unassignedListCards.push(c);
+        });
+
+        function buildCardRow(c) {
+            var isSelected = !state.excludedCardIds.has(c.id);
+            var input = $('<input type="checkbox">').attr({ 'data-card-id': c.id, 'aria-label': 'Select ' + c.name }).prop('checked', isSelected).on('change', function () {
                 if (this.checked) state.excludedCardIds.delete(c.id); else state.excludedCardIds.add(c.id);
+                row.toggleClass('s4t-card-selected', this.checked);
                 changedSelection(true);
             });
-            var row = $('<div class="s4t-cards-item">').append(input);
-            var details = $('<div class="s4t-cards-details">').append($('<span class="s4t-cards-card-title">').text(c.name));
+            var row = $('<div class="s4t-cards-item">').toggleClass('s4t-card-selected', isSelected).append(input);
+            var titleRow = $('<div class="s4t-cards-title-row">');
+            var parsedPts = (c.name.match(/^[\(\[]\s*(\d+(?:\.\d+)?)\s*[\)\]]/) || [])[1];
+            if (parsedPts) {
+                titleRow.append($('<span class="s4t-card-points-badge">').text(parsedPts + ' pts'));
+            }
+            var displayTitle = cleanTitle(c.name) || c.name;
+            titleRow.append($('<span class="s4t-cards-card-title">').attr('title', c.name).text(displayTitle));
+            var details = $('<div class="s4t-cards-details">').append(titleRow);
             var link = $('<a class="s4t-cards-icon-button" target="_blank" rel="noopener noreferrer" data-tooltip="Open card in new tab">')
                 .attr({ 'href': 'https://trello.com/c/' + c.shortLink, 'aria-label': 'Open ' + c.name + ' in new tab' })
-                .html('<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M14 3h7v7M21 3 10 14M10 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-5"/></svg>');
+                .html('<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>');
             var cardList = listsById.get(c.idList);
             var members = Array.from(new Set(c.idMembers || [])).map(function (id) { return membersById.get(id); }).filter(Boolean).sort(function (a, b) { return a.order - b.order; }).map(function (entry) { return entry.member.fullName || entry.member.username; });
-            details.append($('<small>').text((cardList ? cardList.name : '') + ' · ' + (members.join(', ') || 'Unassigned')));
-            row.append(details, link); list.append(row);
+            var metaRow = $('<div class="s4t-cards-meta">');
+            if (cardList) {
+                metaRow.append($('<span class="s4t-card-chip s4t-card-list-chip" data-tooltip="List: ' + cardList.name + '">').html('<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg><span>' + cardList.name + '</span>'));
+            }
+            var memberText = members.join(', ') || 'Unassigned';
+            metaRow.append($('<span class="s4t-card-chip s4t-card-member-chip" data-tooltip="Assigned members">').html('<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg><span>' + memberText + '</span>'));
+            if (c.idLabels && c.idLabels.length) {
+                var cardLabels = c.idLabels.map(function (lid) { return labelsById.get(lid); }).filter(Boolean);
+                cardLabels.forEach(function (lbl) {
+                    var lblName = lbl.name || (lbl.color ? lbl.color + ' label' : '');
+                    if (lblName) {
+                        var chip = $('<span class="s4t-card-chip s4t-card-label-chip">').text(lblName);
+                        if (lbl.color) chip.addClass('s4t-label-color-' + lbl.color);
+                        metaRow.append(chip);
+                    }
+                });
+            }
+            metaRow.append($('<small class="s4t-cards-meta-text" style="display:none;">').text((cardList ? cardList.name : '') + ' · ' + memberText));
+            details.append(metaRow);
+            row.append(details, link);
+            row.on('click', function (e) {
+                if ($(e.target).closest('a, input, button').length) return;
+                input.prop('checked', !input.prop('checked')).trigger('change');
+            });
+            return row;
+        }
+
+        boardData.lists.forEach(function (l) {
+            var groupCards = cardsByList.get(l.id) || [];
+            if (!groupCards.length) return;
+            var groupEl = $('<div class="s4t-cards-list-group">');
+            var groupHeader = $('<div class="s4t-cards-group-header">').append(
+                $('<div class="s4t-cards-group-title">').append(
+                    $('<span class="s4t-cards-group-dot">'),
+                    $('<span class="s4t-cards-group-name">').text(l.name),
+                    $('<span class="s4t-cards-group-badge">').text(groupCards.length + (groupCards.length === 1 ? ' card' : ' cards'))
+                ),
+                $('<button class="s4t-cards-group-toggle" type="button" data-tooltip="Toggle all cards in ' + l.name + '">').text('Toggle list').on('click', function () {
+                    var allSelected = groupCards.every(function (c) { return !state.excludedCardIds.has(c.id); });
+                    groupCards.forEach(function (c) {
+                        if (allSelected) state.excludedCardIds.add(c.id);
+                        else state.excludedCardIds.delete(c.id);
+                    });
+                    changedSelection();
+                })
+            );
+            groupEl.append(groupHeader);
+            groupCards.forEach(function (c) { groupEl.append(buildCardRow(c)); });
+            list.append(groupEl);
         });
-        if (!cards.length) list.append($('<p>').text('No cards match these selections.'));
+
+        if (unassignedListCards.length) {
+            var unassignedGroupEl = $('<div class="s4t-cards-list-group">');
+            var unassignedHeader = $('<div class="s4t-cards-group-header">').append(
+                $('<div class="s4t-cards-group-title">').append(
+                    $('<span class="s4t-cards-group-dot">'),
+                    $('<span class="s4t-cards-group-name">').text('Other'),
+                    $('<span class="s4t-cards-group-badge">').text(unassignedListCards.length + ' cards')
+                )
+            );
+            unassignedGroupEl.append(unassignedHeader);
+            unassignedListCards.forEach(function (c) { unassignedGroupEl.append(buildCardRow(c)); });
+            list.append(unassignedGroupEl);
+        }
+
+        if (!cards.length) {
+            list.append($('<div class="s4t-cards-empty">').append(
+                $('<svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>'),
+                $('<h4>').text('No cards match these selections.'),
+                $('<p>').text('Try adjusting your search query or exclusion settings.')
+            ));
+        }
         overlay.find('.s4t-cards-items').empty().append(list.children());
     }
     function setLoading(value, previewOnly) {
@@ -3906,25 +3995,44 @@ var s4tOpenCardsList = (function () {
         state = { board: options.board, tab: 'cards', groupBy: 'dev', excludeNotSure: false, includeDevelopers: false, mentionDevelopers: false, excludedCardIds: new Set(), search: '', format: 'both', hasUserEditedPreview: false, developers: [], devCardsMap: {} };
         overlay = $('<div id="s4t-cards-overlay">');
         var dialog = $('<section id="s4t-cards-dialog" role="dialog" aria-modal="true" aria-label="Cards List and Slack preview">');
-        var header = $('<header>').append($('<div class="s4t-feature-title">').append($('<h2>').text('Cards List'), s4tFeatureHelp("Cards List", "Create a Slack message from filtered cards.", "• Search and select cards\n• Segregate By: Dev / Labels / Lists\n• Exclude Not Sure list in every grouping\n• Title + Link / Only Links / Only Titles\n• Add developer names and @ formatting under Labels", "Uses Trello or Attention results. Release, Template and cards assigned to everyone are omitted. @ names are plain text, not linked Slack mentions.", "Select cards, open Slack Preview & Edit, edit the message, then use the copy icon. Type @ for name suggestions.")), $('<span class="s4t-cards-count">').text('— selected / — cards'),
+        var header = $('<header class="s4t-cards-header">').append(
+            $('<div class="s4t-feature-title">').append(
+                $('<svg class="s4t-cards-title-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M7 7h10M7 12h10M7 17h6"/></svg>'),
+                $('<h2>').text('Cards List'),
+                s4tFeatureHelp("Cards List", "Create a Slack message from filtered cards.", "• Search and select cards\n• Segregate By: Dev / Labels / Lists\n• Exclude Not Sure list in every grouping\n• Title + Link / Only Links / Only Titles\n• Add developer names and @ formatting under Labels", "Uses Trello or Attention results. Release, Template and cards assigned to everyone are omitted. @ names are plain text, not linked Slack mentions.", "Select cards, open Slack Preview & Edit, edit the message, then use the copy icon. Type @ for name suggestions.")
+            ),
+            $('<span class="s4t-cards-count s4t-metric-badge">').text('— selected / — cards'),
             button('↻', function () {
                 if (state.tab === 'preview') {
                     if (!state.hasUserEditedPreview || window.confirm('Replace your edited draft with the selected cards?')) rebuildPreview();
                 } else load();
-            }, { 'data-cards-resync': '', 'data-tooltip': 'Refresh filtered cards', 'aria-label': 'Refresh filtered cards', 'class': 's4t-cards-icon-button' }), button('✕', close, { 'aria-label': 'Close Cards List', 'data-tooltip': 'Close', 'class': 's4t-cards-icon-button' }));
+            }, { 'data-cards-resync': '', 'data-tooltip': 'Refresh filtered cards', 'aria-label': 'Refresh filtered cards', 'class': 's4t-cards-icon-button' }),
+            button('✕', close, { 'aria-label': 'Close Cards List', 'data-tooltip': 'Close', 'class': 's4t-cards-icon-button' })
+        );
         dialog.append(header);
         var tabs = $('<div class="s4t-cards-tabs" role="tablist">').append(
-            button('Cards', function () { switchTab('cards'); }, { role: 'tab', 'data-cards-tab': 'cards', 'aria-selected': 'true' }),
-            button('Slack Preview & Edit', function () { switchTab('preview'); }, { role: 'tab', 'data-cards-tab': 'preview', 'aria-selected': 'false' }));
-
-        dialog.append(tabs);
+            button('Cards', function () { switchTab('cards'); }, { role: 'tab', 'data-cards-tab': 'cards', 'aria-selected': 'true', 'class': 's4t-cards-tab' }).prepend('<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" style="margin-right:6px;"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M7 7h10M7 12h10M7 17h6"/></svg>'),
+            button('Slack Preview & Edit', function () { switchTab('preview'); }, { role: 'tab', 'data-cards-tab': 'preview', 'aria-selected': 'false', 'class': 's4t-cards-tab' }).prepend('<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" style="margin-right:6px;"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>')
+        );
+        var excludeNotSureOption = $('<label data-cards-exclude-not-sure data-tooltip="Exclude Not Sure list cards from the card list and preview in every grouping" class="s4t-exclude-not-sure-pill">').append(
+            $('<input type="checkbox">').on('change', function () {
+                if (state.hasUserEditedPreview && !window.confirm('Replace your edited draft with this list selection?')) { this.checked = state.excludeNotSure; return; }
+                state.excludeNotSure = this.checked;
+                state.hasUserEditedPreview = false;
+                changedSelection();
+            }), document.createTextNode('Exclude Not Sure list'));
+        var tabsBar = $('<div class="s4t-cards-tabs-bar">').append(tabs, excludeNotSureOption);
+        dialog.append(tabsBar);
         var cardsPane = $('<div data-cards-pane="cards" class="s4t-cards-grid">');
         var cardsToolbar = $('<div class="s4t-cards-toolbar">').append(
-            $('<input type="search" placeholder="Search filtered cards…" aria-label="Find a card">').on('input', function () { state.search = this.value; changedSelection(); }),
+            $('<div class="s4t-cards-search-wrap">').append(
+                $('<svg class="s4t-cards-search-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>'),
+                $('<input type="search" placeholder="Search filtered cards…" aria-label="Find a card">').on('input', function () { state.search = this.value; changedSelection(); })
+            ),
             button('Select / deselect all', function () {
                 var cards = candidates(), all = cards.every(function (c) { return !state.excludedCardIds.has(c.id); });
                 cards.forEach(function (c) { if (all) state.excludedCardIds.add(c.id); else state.excludedCardIds.delete(c.id); }); changedSelection();
-            }));
+            }, { 'class': 's4t-cards-btn-toggle-all' }).prepend('<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" style="margin-right:6px;"><path d="m9 11 3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>'));
         var cards = $('<div>').append(cardsToolbar, $('<div class="s4t-cards-items">'));
         cardsPane.append(cards); dialog.append(cardsPane);
         var preview = $('<div data-cards-pane="preview" hidden>');
@@ -3971,16 +4079,8 @@ var s4tOpenCardsList = (function () {
             document.dispatchEvent(new Event('s4t-dismiss-tooltip'));
             clearTimeout(state.copyTimer); state.copyTimer = setTimeout(function () { option.removeClass('s4t-option-success'); current.find('.s4t-cards-copy-toast').prop('hidden', true); }, 1800);
         }));
-        previewTools.append(developerOption, mentionOption, button('', copyMessage, { 'data-cards-copy': '', 'aria-label': 'Copy for Slack', 'data-tooltip': 'Copy for Slack', 'class': 's4t-cards-icon-button' }).html('<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="8" y="8" width="12" height="13" rx="2"/><path d="M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h3"/></svg>'));
+        previewTools.append(developerOption, mentionOption, button('', copyMessage, { 'data-cards-copy': '', 'aria-label': 'Copy for Slack', 'data-tooltip': 'Copy for Slack', 'class': 's4t-cards-icon-button s4t-cards-copy-btn' }).html('<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="8" y="8" width="12" height="13" rx="2"/><path d="M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h3"/></svg>'));
         var editorFrame = $('<div class="s4t-cards-editor-frame">').append(previewTools, $('<div class="s4t-cards-copy-toast" role="status" hidden>'), editor);
-        var excludeNotSureOption = $('<label data-cards-exclude-not-sure data-tooltip="Exclude Not Sure list cards from the card list and preview in every grouping">').append(
-            $('<input type="checkbox">').on('change', function () {
-                if (state.hasUserEditedPreview && !window.confirm('Replace your edited draft with this list selection?')) { this.checked = state.excludeNotSure; return; }
-                state.excludeNotSure = this.checked;
-                state.hasUserEditedPreview = false;
-                changedSelection();
-            }), document.createTextNode('Exclude Not Sure list'));
-        tabs.after(excludeNotSureOption);
         preview.append(editorFrame, $('<textarea id="missing-slack-preview" hidden>'), $('<div id="slack-mention-autocomplete" class="hidden" role="listbox">'));
         var footer = $('<footer class="s4t-cards-footer">').append(
             $('<p class="s4t-cards-help">').text('Edit your message · Type @ for suggestions.')
