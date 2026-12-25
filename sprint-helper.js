@@ -3779,6 +3779,152 @@ var s4tOpenCardsList = (function () {
         }
     }
     function button(text, handler, attrs) { return $('<button type="button">').text(text).attr(attrs || {}).on('click', handler); }
+    function icon(size, paths, name) { return '<svg class="' + (name || '') + '" width="' + size + '" height="' + size + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + paths + '</svg>'; }
+    // Photo, or initials when there is none.
+    function avatar(member) {
+        var face = $('<span class="s4t-cards-avatar" aria-hidden="true">').text(member.initials || (member.fullName || member.username || '?').trim().charAt(0).toUpperCase());
+        var photo = s4tSafeAvatarUrl(member.avatarUrl ? member.avatarUrl + '/50.png' : member.avatarHash ? 'https://trello-members.s3.amazonaws.com/' + member.id + '/' + member.avatarHash + '/50.png' : '');
+        if (photo) face.append($('<img alt="">').on('error', function () { $(this).remove(); }).attr('src', photo));
+        return face;
+    }
+    // Select-all buttons carry a tick box that follows the cards they control.
+    function tickButton(text, handler, attrs) {
+        return button(text, handler, $.extend({ role: 'checkbox', 'aria-checked': 'false' }, attrs)).prepend('<span class="s4t-cards-tick" aria-hidden="true"></span>');
+    }
+    function updateTicks() {
+        function mark(node, cards) {
+            var count = cards.filter(function (c) { return !state.excludedCardIds.has(c.id); }).length;
+            node.attr('aria-checked', !count ? 'false' : count === cards.length ? 'true' : 'mixed');
+        }
+        mark(overlay.find('.s4t-cards-btn-toggle-all'), candidates());
+        overlay.find('.s4t-cards-group-toggle').each(function () { mark($(this), $(this).data('cards')); });
+    }
+    // Hiding a list's cards only tidies the view: they stay selected. A search opens every
+    // list so no match is missed; what is hidden during the search is forgotten afterwards.
+    function collapsedLists() { return state.search ? state.searchCollapsed : state.collapsedLists; }
+    function paintCollapsed(group) {
+        var collapsed = collapsedLists().has(group.data('listId'));
+        group.toggleClass('s4t-cards-collapsed', collapsed);
+        group.find('.s4t-cards-group-cards').prop('hidden', collapsed);
+        group.find('.s4t-cards-collapse').attr({ 'aria-expanded': String(!collapsed), 'data-tooltip': collapsed ? 'Show these cards' : 'Hide these cards (they stay selected)' });
+    }
+    function setCollapsed(groups, collapsed) {
+        groups.each(function () {
+            var id = $(this).data('listId');
+            if (collapsed) collapsedLists().add(id); else collapsedLists().delete(id);
+            paintCollapsed($(this).toggleClass('s4t-cards-opening', !collapsed));
+        });
+        document.dispatchEvent(new Event('s4t-dismiss-tooltip'));
+        updateCollapseAll();
+    }
+    function foldAllButton(handler, attrs) {
+        return button('', handler, $.extend({ 'class': 's4t-cards-btn-collapse-all' }, attrs)).html(icon(16, '<path class="s4t-cards-fold-top" d="m7 4 5 5 5-5"/><path class="s4t-cards-fold-bottom" d="m7 20 5-5 5 5"/>') + '<span>Collapse all</span>');
+    }
+    function paintFoldAll(node, groups, folded) {
+        var open = groups.not(folded).length > 0 || !groups.length;
+        node.prop('disabled', !groups.length).toggleClass('s4t-cards-all-collapsed', !open)
+            .attr('data-tooltip', open ? 'Hide the cards of every list' : 'Show the cards of every list')
+            .find('span').text(open ? 'Collapse all' : 'Expand all');
+    }
+    function updateCollapseAll() { paintFoldAll(overlay.find('.s4t-cards-toolbar .s4t-cards-btn-collapse-all'), overlay.find('.s4t-cards-list-group'), '.s4t-cards-collapsed'); }
+
+    // Slack tab: each group folds too. The arrow is drawn by CSS and folding only sets a class
+    // and a data attribute, so the message text and what is copied never change.
+    function messageGroups() { return $(editor).children('.slack-card-block').filter(function () { return $(this).children('.slack-header-line').is(':first-child') && $(this).children('.slack-bullet-line').length > 0; }); }
+    function foldMessageGroups(groups, folded) {
+        groups.each(function () {
+            var header = this.firstElementChild, name = header.textContent.trim();
+            if (folded) state.foldedGroups.add(name); else state.foldedGroups.delete(name);
+            $(this).toggleClass('s4t-cards-folded', folded).toggleClass('s4t-cards-opening', !folded);
+            if (folded && this.contains(window.getSelection().anchorNode)) window.getSelection().removeAllRanges();
+            header.dataset.foldedCount = $(this).children('.slack-bullet-line').length + ' hidden';
+        });
+        updateFoldMessages();
+        if (state.placeGroupCopy) state.placeGroupCopy();
+    }
+    function updateFoldMessages() { paintFoldAll(overlay.find('.s4t-cards-fold-messages'), messageGroups(), '.s4t-cards-folded'); }
+    function setMessageHtml(html) {
+        editor.innerHTML = html;
+        foldMessageGroups(messageGroups().filter(function () { return state.foldedGroups.has(this.firstElementChild.textContent.trim()); }), true);
+    }
+    // One light copy button that moves to the list under the mouse. It floats beside the
+    // message, not in it, so it is never edited or copied.
+    function groupCopy() {
+        var action = button('', async function () {
+            var target = group;
+            if (!target || !(await copyForSlack(getCleanTextFromEditorNode(target))) || target !== group) return;
+            action.removeClass('is-copied'); void action[0].offsetWidth; // Restart the animation on a second click.
+            action.addClass('is-copied').attr('data-tooltip', 'Copied!').find('span').text('Copied');
+            document.dispatchEvent(new Event('s4t-dismiss-tooltip'));
+            clearTimeout(timer); timer = setTimeout(reset, 1800);
+        }, { 'class': 's4t-cards-group-copy', tabindex: '-1', 'aria-label': 'Copy only this list', 'data-tooltip': 'Copy only this list' })
+            .html(icon(16, '<rect class="s4t-cards-back" x="8" y="8" width="12" height="13" rx="2"/><path d="M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h3"/>') + icon(16, '<path d="m5 12.500 4.500 4.500L19 7.500"/>', 's4t-cards-copied') + '<span role="status"></span>')
+            .on('mousedown', function (event) { event.preventDefault(); }); // Keep the cursor in the message.
+        var group = null, timer, x = -1, y = -1;
+        function reset() { clearTimeout(timer); action.removeClass('is-copied').attr('data-tooltip', 'Copy only this list').find('span').text(''); }
+        function place() {
+            var under = x < 0 ? null : document.elementFromPoint(x, y);
+            var next = under && action[0].contains(under) ? group : under && editor.contains(under) ? messageGroups().filter(under.closest('.slack-card-block'))[0] : null;
+            if (next && !next.isConnected) next = null;
+            if (next !== group) {
+                $(group).removeClass('s4t-cards-copy-target'); $(next).addClass('s4t-cards-copy-target');
+                group = next; reset();
+            }
+            action.toggleClass('is-visible', !!group);
+            if (!group) return;
+            // Level with the heading; when that is scrolled away, at the top of what is visible.
+            var frame = editor.parentNode.getBoundingClientRect(), box = group.getBoundingClientRect(), heading = group.firstElementChild.getBoundingClientRect(), size = 30;
+            var folded = group.classList.contains('s4t-cards-folded');
+            var top = folded ? box.top + (box.height - size) / 2 : heading.top - 2;
+            top = Math.min(Math.max(top, editor.getBoundingClientRect().top + 8), box.bottom - size - 8);
+            action.css({ top: top - frame.top - editor.parentNode.clientTop, right: frame.right - box.right + 11 });
+        }
+        var frame = $(editor).parent();
+        frame.on('mousemove', function (event) { x = event.clientX; y = event.clientY; place(); }).on('mouseleave', function () { x = -1; place(); });
+        $(editor).on('scroll input click', place).before(action);
+        return place;
+    }
+    // Hidden cards open again before an edit, cut or manual copy that would reach them.
+    function openTouchedGroups(deleting) { // deleting: 'Backward' or 'Forward' from the cursor
+        var selection = window.getSelection();
+        if (!selection.rangeCount) return;
+        // Ctrl+A can start a little outside the message, so test the overlap, not the start.
+        var range = selection.getRangeAt(0), start = range.startContainer;
+        if (!range.intersectsNode(editor)) return;
+        // The browser ends a selection at the last text it can see. When that is a folded
+        // heading selected from its start, the cards hidden under it belong to it too.
+        var last = $(editor).children('.s4t-cards-folded').filter(function () { return this.contains(range.endContainer); })[0];
+        function blank(from, to) { // no text between two points, each a [node, offset]
+            var part = document.createRange(); part.setStart(from[0], from[1]); part.setEnd(to[0], to[1]);
+            return !part.toString().trim();
+        }
+        if (last && !range.collapsed && (!last.contains(start) || blank([last, 0], [start, range.startOffset]))) {
+            if (blank([range.endContainer, range.endOffset], [last.firstElementChild, last.firstElementChild.childNodes.length])) { range.setEnd(last, last.childNodes.length); selection.removeAllRanges(); selection.addRange(range); }
+        }
+        foldMessageGroups($(editor).children('.s4t-cards-folded').filter(function () {
+            if (!range.collapsed) return $(this).children().slice(1).is(function () { return range.intersectsNode(this); });
+            // Backspace after this group, or Delete before it, would join a neighbour to it.
+            var next = this.nextElementSibling, previous = this.previousElementSibling, caret = [start, range.startOffset];
+            return deleting === 'Backward' ? !!next && next.contains(start) && blank([next, 0], caret)
+                : deleting === 'Forward' && !!previous && previous.contains(start) && blank(caret, [previous, previous.childNodes.length]);
+        }), false);
+    }
+    // Whatever is still folded after that is locked, however the cursor got there.
+    function selectionLocked() {
+        var selection = window.getSelection(), group = selection.anchorNode && $(selection.anchorNode).closest('.s4t-cards-folded')[0];
+        return !!group && editor.contains(group) && group.contains(selection.focusNode);
+    }
+    // On the document, because a Ctrl+A selection can begin outside the message.
+    ['copy', 'cut'].forEach(function (name) {
+        document.addEventListener(name, function () { if (overlay && !overlay.prop('hidden') && state.tab === 'preview') openTouchedGroups(); }, true);
+    });
+    // Names can be added plainly or with @; once @ is on, the plain option has nothing to add.
+    function showNameOptions() {
+        var labels = state.groupBy === 'labels';
+        overlay.find('[data-add-developers]').prop('hidden', !labels || state.mentionDevelopers);
+        overlay.find('[data-mention-developers]').prop('hidden', !labels);
+    }
+    var labelColors = { green: '#4bce97', yellow: '#f5cd47', orange: '#fea362', red: '#f87168', purple: '#9f8fef', blue: '#579dff', sky: '#6cc3e0', lime: '#94c748', pink: '#e774bb', black: '#8590a2' };
     function selectedCards() { return candidates().filter(function (c) { return !state.excludedCardIds.has(c.id); }); }
     function cleanTitle(title) { return title.replace(/[([{]\s*(?:\?|\d+(?:\.\d+)?)(?:\s*\/\s*\d+(?:\.\d+)?)?\s*(?:pts?|points?)?\s*[)\]}]/gi, ' ').replace(/\s+/g, ' ').trim() || title; }
     function candidates() {
@@ -3809,7 +3955,7 @@ var s4tOpenCardsList = (function () {
         return groups.filter(function (g) { return g.cards.length; }).map(function (g) {
             return g.name + suffix + '\n' + g.cards.map(function (c) {
                 var title = cleanTitle(c.name), url = 'https://trello.com/c/' + c.shortLink;
-                var names = state.groupBy === 'labels' && state.includeDevelopers ? Array.from(new Set(c.idMembers || [])).map(function (id) {
+                var names = state.groupBy === 'labels' && (state.includeDevelopers || state.mentionDevelopers) ? Array.from(new Set(c.idMembers || [])).map(function (id) {
                     var member = boardData.members.find(function (m) { return m.id === id; });
                     return member && (state.mentionDevelopers ? '@' : '') + (member.fullName || member.username);
                 }).filter(Boolean).join(', ') : '';
@@ -3822,6 +3968,7 @@ var s4tOpenCardsList = (function () {
         else {
             var cards = candidates();
             overlay.find('.s4t-cards-count').text(selectedCards().length + ' selected / ' + cards.length + ' cards');
+            updateTicks();
         }
         if (!state.hasUserEditedPreview && state.tab === 'preview') renderMissingEstimatesPreview();
         else if (state.hasUserEditedPreview) showSheetSuccessToast('Draft preserved. Use the rebuild icon in Slack preview to update it from your selection.');
@@ -3853,37 +4000,34 @@ var s4tOpenCardsList = (function () {
             var row = $('<div class="s4t-cards-item">').toggleClass('s4t-card-selected', isSelected).append(input);
             var titleRow = $('<div class="s4t-cards-title-row">');
             var parsedPts = (c.name.match(/^[\(\[]\s*(\d+(?:\.\d+)?)\s*[\)\]]/) || [])[1];
-            if (parsedPts) {
-                titleRow.append($('<span class="s4t-card-points-badge">').text(parsedPts + ' pts'));
-            }
             var displayTitle = cleanTitle(c.name) || c.name;
-            titleRow.append($('<span class="s4t-cards-card-title">').attr('title', c.name).text(displayTitle));
+            titleRow.append($('<span class="s4t-cards-card-title">').attr('data-tooltip', c.name).text(displayTitle));
             var details = $('<div class="s4t-cards-details">').append(titleRow);
             var link = $('<a class="s4t-cards-icon-button" target="_blank" rel="noopener noreferrer" data-tooltip="Open card in new tab">')
                 .attr({ 'href': 'https://trello.com/c/' + c.shortLink, 'aria-label': 'Open ' + c.name + ' in new tab' })
-                .html('<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>');
+                .html(icon(17, '<path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><g class="s4t-cards-arrow"><path d="M15 3h6v6M10 14 21 3"/></g>'));
             var cardList = listsById.get(c.idList);
-            var members = Array.from(new Set(c.idMembers || [])).map(function (id) { return membersById.get(id); }).filter(Boolean).sort(function (a, b) { return a.order - b.order; }).map(function (entry) { return entry.member.fullName || entry.member.username; });
+            var members = Array.from(new Set(c.idMembers || [])).map(function (id) { return membersById.get(id); }).filter(Boolean).sort(function (a, b) { return a.order - b.order; }).map(function (entry) { return entry.member; });
             var metaRow = $('<div class="s4t-cards-meta">');
-            if (cardList) {
-                metaRow.append($('<span class="s4t-card-chip s4t-card-list-chip" data-tooltip="List: ' + cardList.name + '">').html('<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg><span>' + cardList.name + '</span>'));
-            }
-            var memberText = members.join(', ') || 'Unassigned';
-            metaRow.append($('<span class="s4t-card-chip s4t-card-member-chip" data-tooltip="Assigned members">').html('<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg><span>' + memberText + '</span>'));
+            // The list name is the panel's heading, so it is not repeated on every card.
+            var memberText = members.map(function (m) { return m.fullName || m.username; }).join(', ') || 'Unassigned';
+            var memberChip = $('<span class="s4t-card-chip s4t-card-member-chip">').attr('data-tooltip', members.length ? 'Assigned to ' + memberText : 'No one is assigned');
+            if (members.length) memberChip.append($('<span class="s4t-cards-avatars">').append(members.map(avatar)));
+            else memberChip.append($('<span class="s4t-cards-avatar s4t-cards-no-member" aria-hidden="true">').html(icon(14, '<circle cx="12" cy="8" r="4"/><path d="M5 20a7 7 0 0 1 14 0"/>')));
+            metaRow.append(memberChip.append($('<span class="s4t-cards-member-names">').text(memberText)));
             if (c.idLabels && c.idLabels.length) {
                 var cardLabels = c.idLabels.map(function (lid) { return labelsById.get(lid); }).filter(Boolean);
                 cardLabels.forEach(function (lbl) {
                     var lblName = lbl.name || (lbl.color ? lbl.color + ' label' : '');
                     if (lblName) {
-                        var chip = $('<span class="s4t-card-chip s4t-card-label-chip">').text(lblName);
-                        if (lbl.color) chip.addClass('s4t-label-color-' + lbl.color);
+                        var chip = $('<span class="s4t-card-chip s4t-card-label-chip">').append($('<i aria-hidden="true">').css('background-color', labelColors[(lbl.color || '').split('_')[0]] || '#8590a2'), $('<span>').text(lblName));
                         metaRow.append(chip);
                     }
                 });
             }
             metaRow.append($('<small class="s4t-cards-meta-text" style="display:none;">').text((cardList ? cardList.name : '') + ' · ' + memberText));
             details.append(metaRow);
-            row.append(details, link);
+            row.append(details, parsedPts ? $('<span class="s4t-card-points-badge">').text(parsedPts + ' pts') : '', link);
             row.on('click', function (e) {
                 if ($(e.target).closest('a, input, button').length) return;
                 input.prop('checked', !input.prop('checked')).trigger('change');
@@ -3891,59 +4035,56 @@ var s4tOpenCardsList = (function () {
             return row;
         }
 
+        function buildGroup(id, name, groupCards) {
+            var groupEl = $('<div class="s4t-cards-list-group">').data('listId', id);
+            var title = button('', function () {
+                var collapse = !groupEl.hasClass('s4t-cards-collapsed');
+                setCollapsed(groupEl, collapse);
+                // Hiding a list from its pinned heading must not leave the view further down.
+                var items = groupEl.parent()[0];
+                if (collapse) items.scrollTop += Math.min(0, groupEl[0].getBoundingClientRect().top - items.getBoundingClientRect().top);
+            }, { 'class': 's4t-cards-group-title s4t-cards-collapse' }).append(
+                $('<span class="s4t-cards-chevron" aria-hidden="true">').html(icon(16, '<path d="m6 9 6 6 6-6"/>')),
+                $('<span class="s4t-cards-group-name">').text(name),
+                $('<span class="s4t-cards-group-badge">').text(groupCards.length + (groupCards.length === 1 ? ' card' : ' cards'))
+            );
+            return groupEl.append($('<div class="s4t-cards-group-header">').append(title), $('<div class="s4t-cards-group-cards">').append(groupCards.map(buildCardRow)));
+        }
+
         boardData.lists.forEach(function (l) {
             var groupCards = cardsByList.get(l.id) || [];
             if (!groupCards.length) return;
-            var groupEl = $('<div class="s4t-cards-list-group">');
-            var groupHeader = $('<div class="s4t-cards-group-header">').append(
-                $('<div class="s4t-cards-group-title">').append(
-                    $('<span class="s4t-cards-group-dot">'),
-                    $('<span class="s4t-cards-group-name">').text(l.name),
-                    $('<span class="s4t-cards-group-badge">').text(groupCards.length + (groupCards.length === 1 ? ' card' : ' cards'))
-                ),
-                $('<button class="s4t-cards-group-toggle" type="button" data-tooltip="Toggle all cards in ' + l.name + '">').text('Toggle list').on('click', function () {
-                    var allSelected = groupCards.every(function (c) { return !state.excludedCardIds.has(c.id); });
-                    groupCards.forEach(function (c) {
-                        if (allSelected) state.excludedCardIds.add(c.id);
-                        else state.excludedCardIds.delete(c.id);
-                    });
-                    changedSelection();
-                })
-            );
-            groupEl.append(groupHeader);
-            groupCards.forEach(function (c) { groupEl.append(buildCardRow(c)); });
+            var groupEl = buildGroup(l.id, l.name, groupCards);
+            groupEl.find('.s4t-cards-group-header').append(tickButton('All', function () {
+                var allSelected = groupCards.every(function (c) { return !state.excludedCardIds.has(c.id); });
+                groupCards.forEach(function (c) {
+                    if (allSelected) state.excludedCardIds.add(c.id);
+                    else state.excludedCardIds.delete(c.id);
+                });
+                changedSelection();
+            }, { 'class': 's4t-cards-group-toggle', 'aria-label': 'All cards in ' + l.name, 'data-tooltip': 'Select or clear every card in ' + l.name }).data('cards', groupCards));
             list.append(groupEl);
         });
-
-        if (unassignedListCards.length) {
-            var unassignedGroupEl = $('<div class="s4t-cards-list-group">');
-            var unassignedHeader = $('<div class="s4t-cards-group-header">').append(
-                $('<div class="s4t-cards-group-title">').append(
-                    $('<span class="s4t-cards-group-dot">'),
-                    $('<span class="s4t-cards-group-name">').text('Other'),
-                    $('<span class="s4t-cards-group-badge">').text(unassignedListCards.length + ' cards')
-                )
-            );
-            unassignedGroupEl.append(unassignedHeader);
-            unassignedListCards.forEach(function (c) { unassignedGroupEl.append(buildCardRow(c)); });
-            list.append(unassignedGroupEl);
-        }
+        if (unassignedListCards.length) list.append(buildGroup('', 'Other', unassignedListCards));
 
         if (!cards.length) {
             list.append($('<div class="s4t-cards-empty">').append(
-                $('<svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>'),
+                $(icon(38, '<circle cx="11" cy="11" r="7.500"/><path d="m20.500 20.500-4-4M8.500 11h5"/>')),
                 $('<h4>').text('No cards match these selections.'),
                 $('<p>').text('Try adjusting your search query or exclusion settings.')
             ));
         }
+        list.children('.s4t-cards-list-group').each(function () { paintCollapsed($(this)); });
         overlay.find('.s4t-cards-items').empty().append(list.children());
+        updateTicks();
+        updateCollapseAll();
     }
     function setLoading(value, previewOnly) {
         state.loading = value;
         overlay.find('.s4t-cards-items, [data-cards-pane="preview"]').each(function () {
             if (!value || !previewOnly || this.matches('[data-cards-pane="preview"]')) s4tSetSkeleton(this, value);
         });
-        overlay.find('.s4t-cards-toolbar').attr('inert', value ? '' : null);
+        overlay.find('.s4t-cards-toolbar, .s4t-cards-btn-toggle-all').attr('inert', value ? '' : null);
         overlay.find('[data-cards-resync]').prop('disabled', value).toggleClass('s4t-refreshing', value).attr('aria-busy', String(value));
         overlay.find('[data-cards-copy], select[data-preview-only], [data-cards-group], [data-add-developers] input, [data-mention-developers] input, [data-cards-exclude-not-sure] input').prop('disabled', value);
         if (value) hideSlackMentionAutocomplete();
@@ -3991,6 +4132,7 @@ var s4tOpenCardsList = (function () {
     function switchTab(tab) {
         state.tab = tab;
         overlay.find('[data-preview-only]').prop('hidden', tab !== 'preview');
+        overlay.find('[data-cards-only]').prop('hidden', tab === 'preview');
         var refreshLabel = tab === 'preview' ? 'Rebuild preview from selected cards' : 'Refresh filtered cards';
         overlay.find('[data-cards-resync]').attr({ 'aria-label': refreshLabel, 'data-tooltip': refreshLabel });
         overlay.find('[data-cards-pane]').prop('hidden', true);
@@ -4011,13 +4153,16 @@ var s4tOpenCardsList = (function () {
     async function copyMessage() {
         var text = state.hasUserEditedPreview ? extractPlainTextFromRichEditor(editor) : generateMissingEstimatesSlackText();
         if (!text.trim()) { showSheetSuccessToast('The message is empty. Select cards or write a message first.'); return; }
+        if (await copyForSlack(text)) copied();
+    }
+    async function copyForSlack(text) {
         try {
             if(typeof ClipboardItem==='undefined'||!navigator.clipboard.write)throw new Error('Rich clipboard unavailable');
             await navigator.clipboard.write([new ClipboardItem({
                 'text/html':new Blob([s4tCardsClipboardHtml(text)],{type:'text/html'}),
                 'text/plain':new Blob([text],{type:'text/plain'})
             })]);
-            copied();
+            return true;
         }
         catch (_) {
             var field = $('<textarea>').val(text).css({ position: 'fixed', left: '-9999px' }).appendTo(overlay);
@@ -4031,21 +4176,22 @@ var s4tOpenCardsList = (function () {
             document.addEventListener('copy',richCopy);
             try { ok = document.execCommand('copy'); } catch (_) { }
             finally {document.removeEventListener('copy',richCopy);}
-            field.remove(); if (ok) copied(); else showSheetSuccessToast('Copy was blocked. Select the preview text and copy it manually.');
+            field.remove(); if (!ok) showSheetSuccessToast('Copy was blocked. Select the preview text and copy it manually.');
+            return ok;
         }
     }
     function open(options) {
         if (overlay && state.board === options.board) { context = options; overlay.prop('hidden', false); overlay.find('button').first().focus(); load(); return; }
         if (overlay) overlay.remove();
         context = options; boardData = null; loadToken++;
-        state = { board: options.board, tab: 'cards', groupBy: 'dev', excludeNotSure: false, includeDevelopers: false, mentionDevelopers: false, excludedCardIds: new Set(), search: '', format: 'both', hasUserEditedPreview: false, developers: [], devCardsMap: {} };
+        state = { board: options.board, tab: 'cards', groupBy: 'dev', excludeNotSure: false, includeDevelopers: false, mentionDevelopers: false, excludedCardIds: new Set(), collapsedLists: new Set(), searchCollapsed: new Set(), foldedGroups: new Set(), search: '', format: 'both', hasUserEditedPreview: false, developers: [], devCardsMap: {} };
         overlay = $('<div id="s4t-cards-overlay">');
         var dialog = $('<section id="s4t-cards-dialog" role="dialog" aria-modal="true" aria-label="Cards List and Slack preview">');
         var header = $('<header class="s4t-cards-header">').append(
+            $('<span class="s4t-cards-brand" aria-hidden="true">').html(icon(21, '<rect x="4" y="3" width="16" height="18" rx="2"/><path class="s4t-cards-line" d="M7 8h.01M10 8h6.500"/><path class="s4t-cards-line" d="M7 12h.01M10 12h6.500"/><path class="s4t-cards-line" d="M7 16h.01M10 16h6.500"/>')),
             $('<div class="s4t-feature-title">').append(
-                $('<svg class="s4t-cards-title-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M7 7h10M7 12h10M7 17h6"/></svg>'),
                 $('<h2>').text('Cards List'),
-                s4tFeatureHelp("Cards List", "Create a Slack message from filtered cards.", "• Search and select cards\n• Segregate By: Dev / Labels / Lists\n• Exclude Not Sure list in every grouping\n• Title + Link / Only Links / Only Titles\n• Add developer names and @ formatting under Labels", "Uses Trello or Attention results. Release, Template and cards assigned to everyone are omitted. @ names are plain text, not linked Slack mentions.", "Select cards, open Slack Preview & Edit, edit the message, then use the copy icon. Type @ for name suggestions.")
+                s4tFeatureHelp("Cards List", "Create a Slack message from filtered cards.", "• Search and select cards\n• Hide or show the cards of each list with its arrow, in both tabs\n• Segregate By: Dev / Labels / Lists\n• Exclude Not Sure list in every grouping\n• Title + Link / Only Links / Only Titles\n• Add developer names and @ formatting under Labels", "Uses Trello or Attention results. Release, Template and cards assigned to everyone are omitted. @ names are plain text, not linked Slack mentions.", "Select cards, open Slack Preview & Edit, edit the message, then use the copy icon. Type @ for name suggestions.")
             ),
             $('<span class="s4t-cards-count s4t-metric-badge">').text('— selected / — cards'),
             button('↻', function () {
@@ -4053,12 +4199,12 @@ var s4tOpenCardsList = (function () {
                     if (!state.hasUserEditedPreview || window.confirm('Replace your edited draft with the selected cards?')) rebuildPreview();
                 } else load();
             }, { 'data-cards-resync': '', 'data-tooltip': 'Refresh filtered cards', 'aria-label': 'Refresh filtered cards', 'class': 's4t-cards-icon-button' }),
-            button('✕', close, { 'aria-label': 'Close Cards List', 'data-tooltip': 'Close', 'class': 's4t-cards-icon-button' })
+            button('', close, { 'aria-label': 'Close Cards List', 'data-tooltip': 'Close', 'class': 's4t-cards-icon-button s4t-cards-close' }).html(icon(18, '<path d="m6 6 12 12M18 6 6 18"/>'))
         );
         dialog.append(header);
         var tabs = $('<div class="s4t-cards-tabs" role="tablist">').append(
-            button('Cards', function () { switchTab('cards'); }, { role: 'tab', 'data-cards-tab': 'cards', 'aria-selected': 'true', 'class': 's4t-cards-tab' }).prepend('<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" style="margin-right:6px;"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M7 7h10M7 12h10M7 17h6"/></svg>'),
-            button('Slack Preview & Edit', function () { switchTab('preview'); }, { role: 'tab', 'data-cards-tab': 'preview', 'aria-selected': 'false', 'class': 's4t-cards-tab' }).prepend('<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" style="margin-right:6px;"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>')
+            button('Cards', function () { switchTab('cards'); }, { role: 'tab', 'data-cards-tab': 'cards', 'aria-selected': 'true', 'class': 's4t-cards-tab' }).prepend(icon(16, '<rect class="s4t-cards-back" x="8" y="3" width="13" height="13" rx="2.500"/><path d="M5.500 8A2.500 2.500 0 0 0 3 10.500v8A2.500 2.500 0 0 0 5.500 21h8a2.500 2.500 0 0 0 2.500-2.500"/>')),
+            button('Slack Preview & Edit', function () { switchTab('preview'); }, { role: 'tab', 'data-cards-tab': 'preview', 'aria-selected': 'false', 'class': 's4t-cards-tab' }).prepend(icon(16, '<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/><path d="M8 8h8M8 12h5"/>'))
         );
         var excludeNotSureOption = $('<label data-cards-exclude-not-sure data-tooltip="Exclude Not Sure list cards from the card list and preview in every grouping" class="s4t-exclude-not-sure-pill">').append(
             $('<input type="checkbox">').on('change', function () {
@@ -4066,21 +4212,23 @@ var s4tOpenCardsList = (function () {
                 state.excludeNotSure = this.checked;
                 state.hasUserEditedPreview = false;
                 changedSelection();
-            }), document.createTextNode('Exclude Not Sure list'));
-        var tabsBar = $('<div class="s4t-cards-tabs-bar">').append(tabs, excludeNotSureOption);
-        dialog.append(tabsBar);
+            }), icon(17, '<circle cx="12" cy="12" r="9"/><path d="M9.500 9.300a2.600 2.600 0 0 1 5 .9c0 1.700-2.500 2.100-2.500 3.700M12 17h.01"/>'), $('<span>').text('Exclude Not Sure list'));
         var cardsPane = $('<div data-cards-pane="cards" class="s4t-cards-grid">');
-        var cardsToolbar = $('<div class="s4t-cards-toolbar">').append(
+        var cardsToolbar = $('<div class="s4t-cards-toolbar" data-cards-only>').append(
+            foldAllButton(function () {
+                var groups = overlay.find('.s4t-cards-list-group');
+                setCollapsed(groups, groups.not('.s4t-cards-collapsed').length > 0);
+            }),
             $('<div class="s4t-cards-search-wrap">').append(
-                $('<svg class="s4t-cards-search-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>'),
-                $('<input type="search" placeholder="Search filtered cards…" aria-label="Find a card">').on('input', function () { state.search = this.value; changedSelection(); })
-            ),
-            button('Select / deselect all', function () {
-                var cards = candidates(), all = cards.every(function (c) { return !state.excludedCardIds.has(c.id); });
-                cards.forEach(function (c) { if (all) state.excludedCardIds.add(c.id); else state.excludedCardIds.delete(c.id); }); changedSelection();
-            }, { 'class': 's4t-cards-btn-toggle-all' }).prepend('<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" style="margin-right:6px;"><path d="m9 11 3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>'));
-        var cards = $('<div>').append(cardsToolbar, $('<div class="s4t-cards-items">'));
-        cardsPane.append(cards); dialog.append(cardsPane);
+                $(icon(16, '<circle cx="11" cy="11" r="7.500"/><path d="m20.500 20.500-4-4"/>', 's4t-cards-search-icon')),
+                $('<input type="search" placeholder="Search filtered cards…" aria-label="Find a card">').on('input', function () { state.search = this.value; state.searchCollapsed.clear(); changedSelection(); })
+            ));
+        // Last in the row, above the "All" button of every list.
+        var selectAll = tickButton('Select all', function () {
+            var cards = candidates(), all = cards.every(function (c) { return !state.excludedCardIds.has(c.id); });
+            cards.forEach(function (c) { if (all) state.excludedCardIds.add(c.id); else state.excludedCardIds.delete(c.id); }); changedSelection();
+        }, { 'class': 's4t-cards-btn-toggle-all', 'data-cards-only': '', 'data-tooltip': 'Select or clear every card shown' });
+        cardsPane.append($('<div class="s4t-cards-items">'));
         var preview = $('<div data-cards-pane="preview" hidden>');
         var format = $('<select aria-label="Message format" data-preview-only hidden>').append($('<option value="both">').text('Title + Link'), $('<option value="links">').text('Only Links'), $('<option value="titles">').text('Only Titles')).on('change', function () {
             if (state.hasUserEditedPreview && !window.confirm('Replace your edited draft with the selected cards in this format?')) { this.value = state.format; return; }
@@ -4094,17 +4242,21 @@ var s4tOpenCardsList = (function () {
             if (state.hasUserEditedPreview && !window.confirm('Replace your edited draft with cards grouped this way?')) { this.value = state.groupBy; return; }
             state.groupBy = this.value;
             renderCards();
-            overlay.find('[data-add-developers]').prop('hidden', state.groupBy !== 'labels');
-            overlay.find('[data-mention-developers]').prop('hidden', state.groupBy !== 'labels' || !state.includeDevelopers);
+            showNameOptions();
             rebuildPreview();
         }));
-        header.find('[data-cards-resync]').html(s4tRefreshIcon()).before(grouping, format);
+        var foldMessages = foldAllButton(function () {
+            var groups = messageGroups();
+            foldMessageGroups(groups, groups.not('.s4t-cards-folded').length > 0);
+            document.dispatchEvent(new Event('s4t-dismiss-tooltip'));
+        }, { 'class': 's4t-cards-btn-collapse-all s4t-cards-fold-messages', 'data-preview-only': '', hidden: '' });
+        header.find('[data-cards-resync]').html(s4tRefreshIcon()).before(tabs, excludeNotSureOption);
+        dialog.append($('<div class="s4t-cards-controls">').append(cardsToolbar, foldMessages, grouping, format, selectAll), cardsPane);
         editor = $('<div id="missing-slack-preview-rich" contenteditable="true" role="textbox" aria-multiline="true" aria-label="Editable Slack message" spellcheck="true">')[0];
-        var previewTools = $('<div class="s4t-cards-preview-tools">');
+        var previewTools = $('<div class="s4t-cards-preview-tools" data-preview-only hidden>');
         var developerOption = $('<label data-add-developers data-tooltip="Append developer names after each card when grouped by labels" hidden>').append($('<input type="checkbox" aria-label="Add developer names to each card">').on('change', function () {
             if (state.hasUserEditedPreview && !window.confirm('Replace your edited draft with this developer-name setting?')) { this.checked = state.includeDevelopers; return; }
             state.includeDevelopers = this.checked;
-            overlay.find('[data-mention-developers]').prop('hidden', !this.checked);
             var scrollTop = editor.scrollTop;
             state.hasUserEditedPreview = false;
             renderMissingEstimatesPreview();
@@ -4114,22 +4266,26 @@ var s4tOpenCardsList = (function () {
             current.find('.s4t-cards-copy-toast').text(this.checked ? 'Developer names added' : 'Developer names removed').prop('hidden', false);
             document.dispatchEvent(new Event('s4t-dismiss-tooltip'));
             clearTimeout(state.copyTimer); state.copyTimer = setTimeout(function () { option.removeClass('s4t-option-success'); current.find('.s4t-cards-copy-toast').prop('hidden', true); }, 1800);
-        }));
-        var mentionOption = $('<label data-mention-developers data-tooltip="Format developer names with @ for Slack (names only, not linked Slack mentions)" hidden>').append($('<input type="checkbox" aria-label="Format developer names with @">').on('change', function () {
+        }), icon(17, '<circle cx="9.500" cy="8" r="4"/><path d="M2.500 20a7 7 0 0 1 14 0M19 8v6M16 11h6"/>'));
+        var mentionOption = $('<label data-mention-developers data-tooltip="Add developer names with @ for Slack (names only, not linked Slack mentions)" hidden>').append($('<input type="checkbox" aria-label="Format developer names with @">').on('change', function () {
             if (state.hasUserEditedPreview && !window.confirm('Replace your edited draft with this name format?')) { this.checked = state.mentionDevelopers; return; }
+            // Works on its own: names with @, whether or not the names box is ticked.
             state.mentionDevelopers = this.checked;
+            showNameOptions();
             var scrollTop = editor.scrollTop;
             state.hasUserEditedPreview = false; renderMissingEstimatesPreview(); editor.scrollTop = scrollTop;
             var current = overlay, option = current.find('[data-mention-developers]'); option.addClass('s4t-option-success');
-            current.find('.s4t-cards-copy-toast').text(this.checked ? '@ formatting enabled' : '@ formatting removed').prop('hidden', false);
+            current.find('.s4t-cards-copy-toast').text(state.includeDevelopers ? (this.checked ? '@ formatting enabled' : '@ formatting removed') : this.checked ? 'Developer names added with @' : 'Developer names removed').prop('hidden', false);
             document.dispatchEvent(new Event('s4t-dismiss-tooltip'));
             clearTimeout(state.copyTimer); state.copyTimer = setTimeout(function () { option.removeClass('s4t-option-success'); current.find('.s4t-cards-copy-toast').prop('hidden', true); }, 1800);
-        }));
-        previewTools.append(developerOption, mentionOption, button('', copyMessage, { 'data-cards-copy': '', 'aria-label': 'Copy for Slack', 'data-tooltip': 'Copy for Slack', 'class': 's4t-cards-icon-button s4t-cards-copy-btn' }).html('<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="8" y="8" width="12" height="13" rx="2"/><path d="M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h3"/></svg>'));
-        var editorFrame = $('<div class="s4t-cards-editor-frame">').append(previewTools, $('<div class="s4t-cards-copy-toast" role="status" hidden>'), editor);
+        }), icon(17, '<circle cx="12" cy="12" r="4"/><path d="M16 8v5a3 3 0 0 0 5 2.200A9 9 0 1 0 17.500 19.200"/>'));
+        previewTools.append(developerOption, mentionOption, button('', copyMessage, { 'data-cards-copy': '', 'aria-label': 'Copy for Slack', 'data-tooltip': 'Copy for Slack', 'class': 's4t-cards-copy-btn' }).html(icon(17, '<rect class="s4t-cards-back" x="8" y="8" width="12" height="13" rx="2"/><path d="M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h3"/>') + icon(17, '<path d="m5 12.500 4.500 4.500L19 7.500"/>', 's4t-cards-copied') + '<span>Copy</span>'));
+        var editorFrame = $('<div class="s4t-cards-editor-frame">').append($('<div class="s4t-cards-copy-toast" role="status" hidden>'), editor);
+        dialog.find('.s4t-cards-controls').append(previewTools);
+        state.placeGroupCopy = groupCopy();
         preview.append(editorFrame, $('<textarea id="missing-slack-preview" hidden>'), $('<div id="slack-mention-autocomplete" class="hidden" role="listbox">'));
-        var footer = $('<footer class="s4t-cards-footer">').append(
-            $('<p class="s4t-cards-help">').text('Edit your message · Type @ for suggestions.')
+        var footer = $('<footer class="s4t-cards-footer" data-preview-only hidden>').append(
+            icon(16, '<path d="M4 20h4L19.500 8.500a2.800 2.800 0 0 0-4-4L4 16z"/><path d="m13.500 6.500 4 4"/>'), $('<p class="s4t-cards-help">').text('Edit your message · Type @ for suggestions.')
         );
         dialog.append(preview, footer, $('<div class="s4t-cards-status" role="status" hidden>'));
         overlay.append(dialog).appendTo('body');
@@ -4144,8 +4300,22 @@ var s4tOpenCardsList = (function () {
             }
         });
         initSlackMentionListeners();
-        $(editor).on('paste', function (event) { event.preventDefault(); var text = (event.originalEvent.clipboardData || window.clipboardData).getData('text/plain'); document.execCommand('insertText', false, text); });
+        $(editor).on('paste', function (event) { event.preventDefault(); openTouchedGroups(); if (selectionLocked()) return; var text = (event.originalEvent.clipboardData || window.clipboardData).getData('text/plain'); document.execCommand('insertText', false, text); });
         $(editor).on('drop', function (event) { event.preventDefault(); });
+        // Open group: its arrow, the first 30px of the heading, folds it and the rest is text.
+        // Folded group: the whole heading opens it, and nothing in it can be edited.
+        $(editor).on('mousedown click', '.slack-header-line:first-child', function (event) {
+            var group = messageGroups().filter(this.parentNode), folded = group.hasClass('s4t-cards-folded');
+            if (event.button || !group.length || (!folded && (event.target !== this || event.clientX - this.getBoundingClientRect().left > 30))) return;
+            event.preventDefault();
+            if (event.type === 'click') foldMessageGroups(group, !folded);
+        });
+        // A name is one solid piece: clicking it puts the cursor right after it.
+        $(editor).on('click', 'span[contenteditable="false"]', function () {
+            var selection = window.getSelection();
+            if (selection.isCollapsed && !$(this).closest('.s4t-cards-folded').length) { editor.focus(); selection.collapse(this.parentNode, Array.prototype.indexOf.call(this.parentNode.childNodes, this) + 1); }
+        });
+        editor.addEventListener('beforeinput', function (event) { openTouchedGroups((/^delete.*(Backward|Forward)$/.exec(event.inputType) || [])[1]); if (selectionLocked()) event.preventDefault(); });
         $('#slack-mention-autocomplete').on('mousedown', function (event) { event.preventDefault(); }).on('click', '.slack-mention-item', function () { insertSlackMention(state.mentionCandidates[Number(this.dataset.index)].name); });
         header.find('button').first().focus(); load();
     }
@@ -4208,6 +4378,17 @@ var s4tOpenCardsList = (function () {
         return htmlBlocks.filter(Boolean).join('');
     }
 
+    // The message counts as edited only while it differs from the generated one, so undoing
+    // a change also ends the "replace your edited draft" questions.
+    function updateDraft() {
+        var text = extractPlainTextFromRichEditor(editor), generated = generateMissingEstimatesSlackText(), known = state.generatedDraft;
+        if (!known || known.source !== generated) {
+            var copy = document.createElement('div'); copy.innerHTML = formatRichSlackText(generated);
+            known = state.generatedDraft = { source: generated, text: extractPlainTextFromRichEditor(copy) };
+        }
+        document.getElementById('missing-slack-preview').value = text;
+        state.hasUserEditedPreview = text !== known.text;
+    }
     function extractPlainTextFromRichEditor(richEl) {
         return richEl ? getCleanTextFromEditorNode(richEl) : '';
     }
@@ -4252,12 +4433,12 @@ var s4tOpenCardsList = (function () {
             const finalText = generateMissingEstimatesSlackText();
             if (previewEl) previewEl.value = finalText;
             if (richEl) {
-                richEl.innerHTML = formatRichSlackText(finalText);
+                setMessageHtml(formatRichSlackText(finalText));
             }
         } else {
             if (previewEl && previewEl.value) {
                 if (richEl && document.activeElement !== richEl) {
-                    richEl.innerHTML = formatRichSlackText(previewEl.value);
+                    setMessageHtml(formatRichSlackText(previewEl.value));
                 }
             }
         }
@@ -4270,7 +4451,7 @@ var s4tOpenCardsList = (function () {
         const richEl = document.getElementById('missing-slack-preview-rich');
         if (previewEl) previewEl.value = finalText;
         if (richEl) {
-            richEl.innerHTML = formatRichSlackText(finalText);
+            setMessageHtml(formatRichSlackText(finalText));
         }
         showSheetSuccessToast('Slack message regenerated from cards checklist!');
     }
@@ -4281,14 +4462,12 @@ var s4tOpenCardsList = (function () {
 
     function initSlackMentionListeners() {
         const richEl = document.getElementById('missing-slack-preview-rich');
-        const textarea = document.getElementById('missing-slack-preview');
         if (!richEl || richEl.dataset.mentionAttached) return;
         richEl.dataset.mentionAttached = 'true';
 
         richEl.addEventListener('input', () => {
-            state.hasUserEditedPreview = true;
-            const text = extractPlainTextFromRichEditor(richEl);
-            if (textarea) textarea.value = text;
+            updateDraft();
+            updateFoldMessages();
             handleSlackMentionInput(richEl);
         });
 
@@ -4315,6 +4494,12 @@ var s4tOpenCardsList = (function () {
             if (isHandled) { e.stopPropagation(); return; }
         }
 
+        // These keys change the message in code below, so folded groups are handled first.
+        if (/^(Enter|Tab|Backspace)$/.test(e.key)) {
+            openTouchedGroups(e.key === 'Backspace' ? 'Backward' : '');
+            if (selectionLocked()) { e.preventDefault(); return; }
+        }
+
         // 2. Handle Enter key
         if (e.key === 'Enter') {
             e.preventDefault();
@@ -4335,9 +4520,7 @@ var s4tOpenCardsList = (function () {
                 sel.removeAllRanges();
                 sel.addRange(newRange);
 
-                state.hasUserEditedPreview = true;
-                const textarea = document.getElementById('missing-slack-preview');
-                if (textarea) textarea.value = extractPlainTextFromRichEditor(editorEl);
+                updateDraft();
                 return;
             }
 
@@ -4461,9 +4644,7 @@ var s4tOpenCardsList = (function () {
                 sel.addRange(newRange);
             }
 
-            state.hasUserEditedPreview = true;
-            const textarea = document.getElementById('missing-slack-preview');
-            if (textarea) textarea.value = extractPlainTextFromRichEditor(editorEl);
+            updateDraft();
             return;
         }
 
@@ -4480,24 +4661,38 @@ var s4tOpenCardsList = (function () {
                 if (bulletLine) {
                     const bulletContent = bulletLine.querySelector('.slack-bullet-content') || bulletLine;
                     const textVal = (bulletContent.innerText || bulletContent.textContent || '').trim();
+                    // At the start of a card line: join it to the line above, undoing an Enter.
+                    const above = bulletLine.previousElementSibling, aboveContent = above && above.matches('.slack-bullet-line') && above.querySelector('.slack-bullet-content');
+                    const before = document.createRange();
+                    before.selectNodeContents(bulletContent);
+                    if (textVal && aboveContent && range.collapsed && bulletContent.contains(range.startContainer)) {
+                        before.setEnd(range.startContainer, range.startOffset);
+                        if (!before.toString()) {
+                            e.preventDefault();
+                            const end = aboveContent.childNodes.length;
+                            aboveContent.append(...bulletContent.childNodes);
+                            bulletLine.remove();
+                            sel.collapse(aboveContent, end);
+                            updateDraft();
+                            return;
+                        }
+                    }
                     if (range.startOffset === 0 && (!textVal || textVal === '•' || textVal.length === 0)) {
                         e.preventDefault();
                         const prev = bulletLine.previousElementSibling;
                         const normalLine = document.createElement('div');
                         normalLine.className = 'slack-line slack-text-line py-0.5 text-zinc-200 text-xs min-h-[1.25rem] leading-snug';
                         normalLine.innerHTML = '<br>';
-                        bulletLine.parentNode.replaceChild(normalLine, bulletLine);
+                        if (prev) bulletLine.remove(); else bulletLine.parentNode.replaceChild(normalLine, bulletLine);
 
-                        const target = prev || normalLine;
+                        const target = prev ? prev.querySelector('.slack-bullet-content') || prev : normalLine;
                         const newRange = document.createRange();
                         newRange.selectNodeContents(target);
                         newRange.collapse(false);
                         sel.removeAllRanges();
                         sel.addRange(newRange);
 
-                        state.hasUserEditedPreview = true;
-                        const textarea = document.getElementById('missing-slack-preview');
-                        if (textarea) textarea.value = extractPlainTextFromRichEditor(editorEl);
+                        updateDraft();
                         return;
                     }
                 }
@@ -4518,9 +4713,7 @@ var s4tOpenCardsList = (function () {
                 sel.removeAllRanges();
                 sel.addRange(newRange);
 
-                state.hasUserEditedPreview = true;
-                const textarea = document.getElementById('missing-slack-preview');
-                if (textarea) textarea.value = extractPlainTextFromRichEditor(editorEl);
+                updateDraft();
             }
         }
     }
@@ -4699,9 +4892,7 @@ var s4tOpenCardsList = (function () {
                 }
             }
 
-            state.hasUserEditedPreview = true;
-            const text = extractPlainTextFromRichEditor(richEl);
-            if (textarea) textarea.value = text;
+            updateDraft();
         } else if (textarea) {
             const val = textarea.value;
             const start = textarea.selectionStart || val.length;
@@ -4724,7 +4915,7 @@ var s4tOpenCardsList = (function () {
     if (typeof document === 'undefined') return;
     var selector = '#s4t-preferences-launch, #s4t-eow-launch, #s4t-eow-dialog [data-tooltip], #s4t-members-modal [data-tooltip], .s4t-comment-navigator [data-tooltip], .s4t-comment-jumps [data-tooltip], .s4t-comment-layout-toggle[data-tooltip], .s4t-checklist-action, .s4t-card-copy[data-tooltip], .s4t-card-peek-copy-btn[data-tooltip], #membersBurndownLink, #s4t-attention-controls [data-tooltip], #s4t-cards-launch, #s4t-attention-panel [data-tooltip], #s4t-cards-dialog [data-tooltip], #s4t-export-dialog [data-tooltip]';
     // Popups already converted to the main theme get the Settings-style bubble.
-    var modern = '#s4t-members-modal, #s4t-attention-panel';
+    var modern = '#s4t-members-modal, #s4t-attention-panel, #s4t-cards-dialog';
     var tip, owner, timer, leaveTimer, fadeTimer, pinned = false;
     function hide(keep) { // keep === true: the bubble is about to glide to another control
         clearTimeout(timer); clearTimeout(leaveTimer); pinned = false;
@@ -4789,7 +4980,7 @@ var s4tOpenCardsList = (function () {
     function placeModern(rect) {
         var help = tip.classList.contains('s4t-interactive-help'), width = tip.offsetWidth, height = tip.offsetHeight, center = rect.left + rect.width / 2;
         var left = Math.max(8, Math.min(center - width / 2, window.innerWidth - width - 8));
-        var below = help || !!owner.closest('.s4t-modal-header, .s4t-attention-header') || rect.top - height - 10 < 8;
+        var below = help || !!owner.closest('.s4t-modal-header, .s4t-attention-header, .s4t-cards-header') || rect.top - height - 10 < 8;
         tip.style.left = left + 'px';
         tip.style.top = (below ? rect.bottom + 10 : rect.top - height - 10) + 'px';
         if (help) tip.style.maxHeight = Math.max(120, window.innerHeight - rect.bottom - 18) + 'px';
