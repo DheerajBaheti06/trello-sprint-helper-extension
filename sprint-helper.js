@@ -1155,6 +1155,8 @@ function collectMembersBurndownData() {
 function s4tRenderMemberRows(members, excludeNotSure) {
     var container = document.getElementById('s4t-members-container');
     if (!container) return;
+    var count = document.getElementById('s4t-members-count');
+    if (count) count.textContent = (members || []).length;
     var html = renderMembersHtml(members, excludeNotSure);
     if (container._s4tRowsHtml === html) return;
     var top = container.scrollTop;
@@ -1206,7 +1208,7 @@ function renderMembersHtml(members, excludeNotSure) {
             '<div class="s4t-member-info">',
             avatarMarkup,
             '<div class="s4t-member-meta">',
-            '<div class="s4t-member-name" title="' + name + (m.username && m.username !== m.name ? ' (@' + username + ')' : '') + '">' + pin + name + (m.username && m.username !== m.name ? ' <span class="s4t-member-username">(@' + username + ')</span>' : '') + '</div>',
+            '<div class="s4t-member-name" data-tooltip="' + name + (m.username && m.username !== m.name ? ' (@' + username + ')' : '') + '">' + pin + name + (m.username && m.username !== m.name ? ' <span class="s4t-member-username">(@' + username + ')</span>' : '') + '</div>',
             '<div class="s4t-member-cards-count"><span class="s4t-count-total">' + cardsTotal + ' cards</span> (<span class="s4t-count-pending">' + cardsPending + ' pending</span>, <span class="s4t-count-doing">' + cardsDoing + ' doing</span>, <span class="s4t-count-done">' + cardsDone + ' done</span>)</div>',
             '</div>',
             '</div>',
@@ -1340,20 +1342,24 @@ function renderMembersBurndownModal(data) {
     var membersHtml = renderMembersHtml(data.members, true);
     var summary = s4tSprintSummary(data.team);
 
+    function icon(paths) {
+        return '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + paths + '</svg>';
+    }
     var modalHtml = [
         '<div id="s4t-modal-overlay">',
         '<div id="s4t-members-modal" role="dialog" aria-modal="true" aria-label="Members Burndown">',
         '<div class="s4t-modal-header">',
         '<div class="s4t-modal-title-area">',
+        '<span class="s4t-members-brand" aria-hidden="true">' + icon('<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path class="s4t-members-second" d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/>') + '</span>',
         '<h2 class="s4t-modal-title">Members Burndown</h2>',
         '<span class="s4t-board-badge">' + s4tEscapeHtml(data.boardName) + '</span>',
         '</div>',
         '<div class="s4t-header-actions">',
-        '<a id="s4t-dashboard-link" target="_blank" rel="noopener noreferrer" aria-disabled="true">View Full Dashboard</a>',
-        '<button type="button" id="s4t-charts-action" aria-label="Open charts" data-tooltip="Interactive pie charts"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M10 3a9 9 0 1 0 11 11H10V3Z"/><path d="M14 2v8h8a9 9 0 0 0-8-8Z"/></svg></button>',
+        '<a id="s4t-dashboard-link" target="_blank" rel="noopener noreferrer" aria-disabled="true">View Full Dashboard' + icon('<path d="M7 17 17 7M9 7h8v8"/>') + '</a>',
+        '<button type="button" id="s4t-charts-action" aria-label="Open charts" data-tooltip="Interactive pie charts"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M10 3a9 9 0 1 0 11 11H10V3Z"/><path class="s4t-members-wedge" d="M14 2v8h8a9 9 0 0 0-8-8Z"/></svg></button>',
         '<button type="button" id="s4t-preferences-action" aria-label="Settings" data-tooltip="Settings"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 3-.5 2-2 1.2-2-.6-2 3.4 1.5 1.4v2.4L2.5 14l2 3.4 2-.6 2 1.2.5 3h6l.5-3 2-1.2 2 .6 2-3.4-1.5-1.2v-2.4L21.5 9l-2-3.4-2 .6-2-1.2-.5-2z"/><circle cx="12" cy="12" r="3"/></svg></button>',
         '<button class="s4t-refresh-btn" id="s4t-refresh-action" aria-label="Refresh burndown" data-tooltip="Refresh burndown">' + s4tRefreshIcon() + '</button>',
-        '<button class="s4t-close-btn" id="s4t-close-action" aria-label="Close" data-tooltip="Close">✕</button>',
+        '<button class="s4t-close-btn" id="s4t-close-action" aria-label="Close" data-tooltip="Close">' + icon('<path d="M6 6l12 12M18 6 6 18"/>') + '</button>',
         '</div>',
         '</div>',
         '<div class="s4t-modal-body">',
@@ -1361,22 +1367,22 @@ function renderMembersBurndownModal(data) {
         '<div class="s4t-summary-heading">Overall sprint summary</div>',
         '<div class="s4t-stats-grid">',
         '<div class="s4t-stat-box">',
-        '<div class="s4t-stat-label">Hours completed <span aria-hidden="true">✓</span></div>',
+        '<div class="s4t-stat-label">Hours completed <span aria-hidden="true">' + icon('<circle cx="12" cy="12" r="9"/><path d="m8 12.3 2.7 2.7L16 9.5"/>') + '</span></div>',
         '<div class="s4t-stat-value s4t-stat-val-green" id="s4t-sum-completed" role="button" tabindex="0" data-tooltip="Double-click to copy completed points" data-copy-value="' + summary.completed + '">' + summary.completed + ' / ' + summary.total + ' hrs</div>',
         '<div class="s4t-progress-container"><div class="s4t-progress-track"><div class="s4t-progress-fill" id="s4t-sum-pct-fill" style="width:' + summary.progress + '%;"></div></div></div>',
         '</div>',
         '<div class="s4t-stat-box">',
-        '<div class="s4t-stat-label">Hours remaining <span aria-hidden="true">◷</span></div>',
+        '<div class="s4t-stat-label">Hours remaining <span aria-hidden="true">' + icon('<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.2 2"/>') + '</span></div>',
         '<div class="s4t-stat-value s4t-stat-val-amber" id="s4t-sum-remaining" role="button" tabindex="0" data-tooltip="Double-click to copy remaining points" data-copy-value="' + summary.remaining + '">' + summary.remaining + ' hrs</div>',
         '<div class="s4t-summary-detail" id="s4t-sum-assigned" role="button" tabindex="0" data-tooltip="Double-click to copy assigned points" data-copy-value="' + summary.total + '">' + summary.total + ' total sprint hours</div>',
         '</div>',
         '<div class="s4t-stat-box">',
-        '<div class="s4t-stat-label">Cards progress <span aria-hidden="true">☑</span></div>',
+        '<div class="s4t-stat-label">Cards progress <span aria-hidden="true">' + icon('<rect x="3" y="4" width="7" height="16" rx="1.6"/><rect x="14" y="4" width="7" height="10" rx="1.6"/>') + '</span></div>',
         '<div class="s4t-stat-value" id="s4t-sum-cards" role="button" tabindex="0" data-copy-value="' + (summary.cardsRaw || summary.cards) + '">' + summary.cards + '</div>',
         '<div class="s4t-summary-detail" id="s4t-sum-card-rate">' + summary.cardRate + '% completion rate</div>',
         '</div>',
         '<div class="s4t-stat-box">',
-        '<div class="s4t-stat-label">Overall progress <span aria-hidden="true">↗</span></div>',
+        '<div class="s4t-stat-label">Overall progress <span aria-hidden="true">' + icon('<path d="m3 17 6-6 4 4 8-8"/><path d="M15 7h6v6"/>') + '</span></div>',
         '<div class="s4t-stat-value s4t-stat-val-green" id="s4t-sum-pct-text">' + summary.progress + '%</div>',
         '<div class="s4t-summary-detail" id="s4t-sum-updated">Updated ' + summary.date + '</div>',
         '</div>',
@@ -1395,10 +1401,17 @@ function renderMembersBurndownModal(data) {
             '<span>Export Cards</span>',
             '</button>'
         ].join('') : ''),
+        '<span class="s4t-members-hint">Double-click any number to copy it</span>',
+        '</div>',
+        '<div class="s4t-members-panel">',
+        '<div class="s4t-members-head">',
+        '<div class="s4t-members-heading">Team members</div>',
+        '<span class="s4t-members-count" id="s4t-members-count">' + (data.members || []).length + '</span>',
         '<label data-tooltip="Exclude Not Sure list cards from member points, progress and card counts. Team summaries stay unchanged."><input type="checkbox" id="s4t-exclude-not-sure" checked> Exclude Not Sure list</label>',
         '</div>',
         '<div class="s4t-members-list" id="s4t-members-container">',
         membersHtml,
+        '</div>',
         '</div>',
         '</div>',
         '</div>',
@@ -4677,8 +4690,10 @@ var s4tOpenCardsList = (function () {
 (function () {
     if (typeof document === 'undefined') return;
     var selector = '#s4t-preferences-launch, #s4t-eow-launch, #s4t-eow-dialog [data-tooltip], #s4t-members-modal [data-tooltip], .s4t-comment-navigator [data-tooltip], .s4t-comment-jumps [data-tooltip], .s4t-comment-layout-toggle[data-tooltip], .s4t-checklist-action, .s4t-card-copy[data-tooltip], .s4t-card-peek-copy-btn[data-tooltip], #membersBurndownLink, #s4t-attention-controls [data-tooltip], #s4t-cards-launch, #s4t-attention-panel [data-tooltip], #s4t-cards-dialog [data-tooltip], #s4t-export-dialog [data-tooltip]';
-    var tip, owner, timer, leaveTimer, pinned = false;
-    function hide() {
+    // Popups already converted to the main theme get the Settings-style bubble.
+    var modern = '#s4t-members-modal';
+    var tip, owner, timer, leaveTimer, fadeTimer, pinned = false;
+    function hide(keep) { // keep === true: the bubble is about to glide to another control
         clearTimeout(timer); clearTimeout(leaveTimer); pinned = false;
         if (owner) {
             if (owner.classList.contains('s4t-feature-help')) owner.setAttribute('aria-expanded', 'false');
@@ -4686,7 +4701,11 @@ var s4tOpenCardsList = (function () {
             if (ids.length) owner.setAttribute('aria-describedby', ids.join(' ')); else owner.removeAttribute('aria-describedby');
         }
         owner = null;
-        if (tip) tip.hidden = true;
+        if (!tip || keep === true) return;
+        if (tip.classList.contains('is-visible')) {
+            tip.classList.remove('is-visible');
+            clearTimeout(fadeTimer); fadeTimer = setTimeout(function () { tip.hidden = true; }, 160);
+        } else if (!tip.classList.contains('s4t-tip-modern')) tip.hidden = true;
     }
     function toastVisible(node) {
         var card=node.closest('[data-testid="card-back"],[data-testid="card-back-container"],.card-detail-window,.window,[role="dialog"],dialog');
@@ -4696,15 +4715,20 @@ var s4tOpenCardsList = (function () {
     }
     document.addEventListener('s4t-dismiss-tooltip', hide);
     function show(node, pin) {
-        hide();
+        // A name needs its tooltip only when the row cuts it off.
+        var skip = !node || node.disabled || toastVisible(node) || (node.matches('.s4t-member-name') && node.scrollWidth <= node.clientWidth);
+        var isModern = !skip && !!node.closest(modern), glide = !!(tip && isModern && tip.classList.contains('is-visible'));
+        hide(glide);
         pinned = !!pin;
-        if (!node || node.disabled || toastVisible(node)) return;
+        if (skip) return;
         owner = node;
         timer = setTimeout(function () {
             if (!owner || !owner.isConnected || toastVisible(owner)) return;
             if (!tip) {
                 tip = document.createElement('div'); tip.id = 's4t-icon-tooltip'; tip.setAttribute('role', 'tooltip'); document.body.appendChild(tip);
             }
+            clearTimeout(fadeTimer);
+            tip.classList.toggle('s4t-tip-modern', isModern);
             tip.classList.toggle('s4t-interactive-help', owner.classList.contains('s4t-feature-help'));
             if (owner.classList.contains('s4t-feature-help')) owner.setAttribute('aria-expanded', 'true');
             tip.textContent = '';
@@ -4717,16 +4741,35 @@ var s4tOpenCardsList = (function () {
             } else tip.textContent = owner.getAttribute('data-tooltip') || owner.getAttribute('aria-label');
             tip.hidden = false;
             var rect = owner.getBoundingClientRect(), bounds = tip.getBoundingClientRect();
-            tip.style.left = Math.max(8, Math.min(rect.left + rect.width / 2 - bounds.width / 2, window.innerWidth - bounds.width - 8)) + 'px';
-            tip.style.top = Math.max(8, rect.bottom + bounds.height + 8 > window.innerHeight ? rect.top - bounds.height - 8 : rect.bottom + 8) + 'px';
+            tip.style.maxHeight = '';
+            if (isModern) placeModern(rect);
+            else {
+                tip.classList.remove('is-visible', 'is-below');
+                tip.style.left = Math.max(8, Math.min(rect.left + rect.width / 2 - bounds.width / 2, window.innerWidth - bounds.width - 8)) + 'px';
+                tip.style.top = Math.max(8, rect.bottom + bounds.height + 8 > window.innerHeight ? rect.top - bounds.height - 8 : rect.bottom + 8) + 'px';
+            }
             var described = owner.getAttribute('aria-describedby');
             owner.setAttribute('aria-describedby', (described ? described + ' ' : '') + tip.id);
-        }, pin ? 0 : 250);
+        }, pin || glide ? 0 : 250);
+    }
+    // Above the control with an arrow; below it for the header or when there is no room.
+    function placeModern(rect) {
+        var help = tip.classList.contains('s4t-interactive-help'), width = tip.offsetWidth, height = tip.offsetHeight, center = rect.left + rect.width / 2;
+        var left = Math.max(8, Math.min(center - width / 2, window.innerWidth - width - 8));
+        var below = help || !!owner.closest('.s4t-modal-header') || rect.top - height - 10 < 8;
+        tip.style.left = left + 'px';
+        tip.style.top = (below ? rect.bottom + 10 : rect.top - height - 10) + 'px';
+        if (help) tip.style.maxHeight = Math.max(120, window.innerHeight - rect.bottom - 18) + 'px';
+        tip.style.setProperty('--s4t-tip-arrow', Math.max(14, Math.min(center - left, width - 14)) + 'px');
+        tip.classList.toggle('is-below', below);
+        if (!tip.classList.contains('is-visible')) void tip.offsetWidth; // Settle the first position; only later moves glide.
+        tip.classList.add('is-visible');
     }
     function leave() {
         if (pinned) return;
         clearTimeout(leaveTimer);
         if (owner && owner.classList.contains('s4t-feature-help')) leaveTimer = setTimeout(hide, 220);
+        else if (tip && tip.classList.contains('is-visible')) leaveTimer = setTimeout(hide, 140);
         else hide();
     }
     document.addEventListener('mouseover', function (event) {
@@ -4756,6 +4799,10 @@ var s4tOpenCardsList = (function () {
     document.addEventListener('keydown', function (event) { if (event.key === 'Escape' && owner && owner.classList.contains('s4t-feature-help')) { hide(); event.stopImmediatePropagation(); } else if (event.key === 'Escape') hide(); }, true);
     document.addEventListener('scroll', function (event) { if (!tip || !tip.contains(event.target)) hide(); }, true);
     window.addEventListener('resize', hide);
+    // A row that grows on hover shifts its controls slightly; keep the arrow centred on them.
+    document.addEventListener('transitionend', function (event) {
+        if (event.propertyName === 'scale' && owner && tip && tip.classList.contains('is-visible') && owner.closest(modern) && event.target.contains(owner)) placeModern(owner.getBoundingClientRect());
+    });
 })();
 
 // Sequential, idempotent checklist completion through Trello's own controls.
