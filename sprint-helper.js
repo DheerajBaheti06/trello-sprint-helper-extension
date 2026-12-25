@@ -4915,7 +4915,7 @@ var s4tOpenCardsList = (function () {
     if (typeof document === 'undefined') return;
     var selector = '#s4t-preferences-launch, #s4t-eow-launch, #s4t-eow-dialog [data-tooltip], #s4t-members-modal [data-tooltip], .s4t-comment-navigator [data-tooltip], .s4t-comment-jumps [data-tooltip], .s4t-comment-layout-toggle[data-tooltip], .s4t-checklist-action, .s4t-card-copy[data-tooltip], .s4t-card-peek-copy-btn[data-tooltip], #membersBurndownLink, #s4t-attention-controls [data-tooltip], #s4t-cards-launch, #s4t-attention-panel [data-tooltip], #s4t-cards-dialog [data-tooltip], #s4t-export-dialog [data-tooltip]';
     // Popups already converted to the main theme get the Settings-style bubble.
-    var modern = '#s4t-members-modal, #s4t-attention-panel, #s4t-cards-dialog';
+    var modern = '#s4t-members-modal, #s4t-attention-panel, #s4t-cards-dialog, #s4t-eow-dialog';
     var tip, owner, timer, leaveTimer, fadeTimer, pinned = false;
     function hide(keep) { // keep === true: the bubble is about to glide to another control
         clearTimeout(timer); clearTimeout(leaveTimer); pinned = false;
@@ -4980,7 +4980,7 @@ var s4tOpenCardsList = (function () {
     function placeModern(rect) {
         var help = tip.classList.contains('s4t-interactive-help'), width = tip.offsetWidth, height = tip.offsetHeight, center = rect.left + rect.width / 2;
         var left = Math.max(8, Math.min(center - width / 2, window.innerWidth - width - 8));
-        var below = help || !!owner.closest('.s4t-modal-header, .s4t-attention-header, .s4t-cards-header') || rect.top - height - 10 < 8;
+        var below = help || !!owner.closest('.s4t-modal-header, .s4t-attention-header, .s4t-cards-header, .s4t-eow-header') || rect.top - height - 10 < 8;
         tip.style.left = left + 'px';
         tip.style.top = (below ? rect.bottom + 10 : rect.top - height - 10) + 'px';
         if (help) tip.style.maxHeight = Math.max(120, window.innerHeight - rect.bottom - 18) + 'px';
