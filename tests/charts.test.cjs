@@ -25,6 +25,15 @@ assert.match(ctx.s4tChartCopyText(board,true,'labels',fields),/1 cards · Hotfix
 assert.equal(ctx.s4tChartCopyText(board,true,'dev',fields.map(f=>({...f,enabled:false}))), '');
 const cleaned=ctx.s4tChartCopyFields('labels',[{key:'cards',enabled:false},{key:'cards'},{key:'unknown'}]);assert.equal(cleaned.length,4);assert.equal(cleaned[0].enabled,false);
 });
+test('developer pictures use trusted Trello addresses and fall back to initials',()=>{
+const context=vm.createContext({URL});vm.runInContext(main.slice(main.indexOf('function s4tSafeAvatarUrl('),main.indexOf('function s4tSpreadsheetText('))+fs.readFileSync('charts.js','utf8'),context);
+const members=[{id:'a',fullName:'Alex Doe',avatarUrl:'https://trello-members.s3.amazonaws.com/a/hash'},{id:'b',fullName:'Blair',avatarUrl:'https://example.com/x'},{id:'c',username:'chris',initials:'CX',avatarHash:'h'}];
+const face=id=>({...context.s4tChartFace({members},id)});
+assert.deepEqual(face('a'),{photo:'https://trello-members.s3.amazonaws.com/a/hash/50.png',initials:'AD'});
+assert.deepEqual(face('b'),{photo:'',initials:'B'});
+assert.deepEqual(face('c'),{photo:'https://trello-members.s3.amazonaws.com/c/h/50.png',initials:'CX'});
+assert.deepEqual(face('__none__'),{photo:'',initials:''});assert.deepEqual({...context.s4tChartFace({},'a')},{photo:'',initials:''});
+});
 test('charts dialog typography uses compact font sizes',()=>{
 const chartsSrc=fs.readFileSync('charts.js','utf8');
 assert.match(chartsSrc,/\.s4t-chart-dialog\{[^}]*font:14px\/1\.4/);
