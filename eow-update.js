@@ -138,7 +138,21 @@ function s4tEowEmptyAutoDraft(draft, week) {
 var s4tOpenEow = (function() {
     if (typeof document === 'undefined') return function() {};
     var overlay, board, boardId, member, week, draft, busy = false, request = 0, drag = null, hoverTimer, sources, releaseBoards, currentRelease, releaseLoading=false, releaseError='';
-    var statusTimer;
+    var statusTimer, copyTimer;
+    function icon(paths, size) { return '<svg viewBox="0 0 24 24" width="' + (size || 16) + '" height="' + (size || 16) + '" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + paths + '</svg>'; }
+    var icons = {
+        brand: icon('<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 11h18"/><path class="s4t-eow-check" pathLength="1" d="M8 16l2 2 5-5"/>',20),
+        calendar: icon('<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M8 3v4M16 3v4M3 11h18"/>',18),
+        grip: '<svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><circle cx="9" cy="5.5" r="1.7"/><circle cx="15" cy="5.5" r="1.7"/><circle cx="9" cy="12" r="1.7"/><circle cx="15" cy="12" r="1.7"/><circle cx="9" cy="18.5" r="1.7"/><circle cx="15" cy="18.5" r="1.7"/></svg>',
+        up: icon('<path d="M12 19V5M6 11l6-6 6 6"/>'), down: icon('<path d="M12 5v14M6 13l6 6 6-6"/>'),
+        cross: icon('<path d="M6 6l12 12M18 6 6 18"/>'), close: icon('<path d="M6 6l12 12M18 6 6 18"/>',18), plus: icon('<path d="M12 5v14M5 12h14"/>'),
+        pencil: icon('<path d="M4 20h4L19 9l-4-4L4 16z"/>',13),
+        exclude: icon('<path d="M4 6h16M4 12h7M4 18h7M15 13l5 5M20 13l-5 5"/>'),
+        reset: icon('<path d="M4 4v5h5"/><path d="M5 9a8 8 0 1 1-1 5"/>'),
+        copy: icon('<rect class="s4t-eow-copy-back" x="8" y="8" width="12" height="13" rx="2"/><path d="M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h3"/>') + icon('<path d="m5 12.5 4.5 4.5L19 7.5"/>').replace('<svg','<svg class="s4t-eow-copied"')
+    };
+    // Shows where a new or moved row ended up.
+    function land(node) { node.addClass('s4t-eow-landed'); return node; }
     function status(message) {
         if (!overlay) return;
         if (!message || message === 'Current board loaded. Draft saved locally.') {
@@ -179,6 +193,7 @@ var s4tOpenEow = (function() {
         var target = index + delta;
         if (target < 0 || target >= array.length) return;
         array.splice(target, 0, array.splice(index, 1)[0]); renderCategories(); edit();
+        land(overlay.find('.s4t-eow-category').eq(target));
     }
     function dropTask(targetCategory, position) {
         if(!drag)return;
@@ -189,6 +204,7 @@ var s4tOpenEow = (function() {
         if(card)target.cards.splice(position,0,card);
         drag=null; renderCategories(); edit();
         overlay.find('[data-category-index="'+targetCategory+'"] .s4t-eow-drag').eq(position).focus();
+        land(overlay.find('[data-category-index="'+targetCategory+'"] .s4t-eow-task').eq(position));
     }
     function renderCategories() {
         var container = overlay.find('[data-eow-categories]').empty();
@@ -197,14 +213,14 @@ var s4tOpenEow = (function() {
             section.on('dragover',function(event) { if(!drag)return; event.preventDefault(); event.originalEvent.dataTransfer.dropEffect='move'; section.addClass('s4t-eow-drop-target'); });
             section.on('dragleave',function(event) { if(!this.contains(event.relatedTarget))section.removeClass('s4t-eow-drop-target'); });
             section.on('drop',function(event) { if(!drag)return; event.preventDefault(); event.stopPropagation(); dropTask(index,category.cards.length); });
-            var header = $('<div class="s4t-eow-row">').appendTo(section);
+            var header = $('<div class="s4t-eow-row s4t-eow-category-header">').appendTo(section);
             field(category.name, 'Category name', function(value) { category.name = value; edit(); }).appendTo(header);
-            button('↑','Move category up',function() { move(draft.categories,index,-1); }).prop('disabled',index===0).appendTo(header);
-            button('↓','Move category down',function() { move(draft.categories,index,1); }).prop('disabled',index===draft.categories.length-1).appendTo(header);
-            button('×','Remove category',function() { draft.categories.splice(index,1); renderCategories(); edit(); }).appendTo(header);
+            button('','Move category up',function() { move(draft.categories,index,-1); }).html(icons.up).prop('disabled',index===0).appendTo(header);
+            button('','Move category down',function() { move(draft.categories,index,1); }).html(icons.down).prop('disabled',index===draft.categories.length-1).appendTo(header);
+            button('','Remove category',function() { draft.categories.splice(index,1); renderCategories(); edit(); }).addClass('s4t-eow-remove').html(icons.cross).appendTo(header);
             category.cards.forEach(function(card, cardIndex) {
                 var row = $('<div class="s4t-eow-task">').appendTo(section);
-                var handle=button('⠿','Drag task · Arrow keys move; Left/Right change category',function() {}).attr('draggable','true').addClass('s4t-eow-drag').appendTo(row);
+                var handle=button('','Drag task · Arrow keys move; Left/Right change category',function() {}).attr('draggable','true').addClass('s4t-eow-drag').html(icons.grip).appendTo(row);
                 handle.on('dragstart',function(event) { drag={category:index,card:cardIndex}; event.originalEvent.dataTransfer.effectAllowed='move'; event.originalEvent.dataTransfer.setData('text/plain',card.title); row.addClass('s4t-eow-dragging'); });
                 handle.on('dragend',function() { drag=null; overlay.find('.s4t-eow-drop-target, .s4t-eow-dragging, .s4t-eow-drop-before, .s4t-eow-drop-after').removeClass('s4t-eow-drop-target s4t-eow-dragging s4t-eow-drop-before s4t-eow-drop-after'); });
                 handle.on('keydown',function(event) {
@@ -217,13 +233,14 @@ var s4tOpenEow = (function() {
                 row.on('dragover',function(event) { if(!drag)return; event.preventDefault(); event.stopPropagation(); overlay.find('.s4t-eow-drop-before, .s4t-eow-drop-after').removeClass('s4t-eow-drop-before s4t-eow-drop-after'); row.addClass(event.originalEvent.clientY < this.getBoundingClientRect().top+this.offsetHeight/2 ? 's4t-eow-drop-before' : 's4t-eow-drop-after'); });
                 row.on('drop',function(event) { if(!drag)return; event.preventDefault(); event.stopPropagation(); var after=event.originalEvent.clientY>=this.getBoundingClientRect().top+this.offsetHeight/2; dropTask(index,cardIndex+(after?1:0)); });
                 field(card.title,'Task title',function(value) { card.title=value; edit(); }).appendTo(row);
-                var actions = $('<div class="s4t-eow-row">').appendTo(row);
-                field(card.points,'Task points',function(value) { card.points=Math.max(0, Number(value)||0); edit(); },'number').attr({min:0,step:'any'}).appendTo(actions);
-                button('×','Remove task',function() { category.cards.splice(cardIndex,1); renderCategories(); edit(); }).appendTo(actions);
+                var actions = $('<div class="s4t-eow-row s4t-eow-task-actions">').appendTo(row);
+                var points = $('<label class="s4t-eow-points">').append('<span>pts</span>').appendTo(actions);
+                field(card.points,'Task points',function(value) { card.points=Math.max(0, Number(value)||0); edit(); },'number').attr({min:0,step:'any'}).prependTo(points);
+                button('','Remove task',function() { category.cards.splice(cardIndex,1); renderCategories(); edit(); }).addClass('s4t-eow-remove').html(icons.cross).appendTo(actions);
             });
-            button('+ Task','Add task',function() { category.cards.push({title:'',points:0}); renderCategories(); edit(); }).addClass('s4t-eow-add-task').appendTo(section);
+            button('','Add task',function() { category.cards.push({title:'',points:0}); renderCategories(); edit(); land(overlay.find('.s4t-eow-category').eq(index).find('.s4t-eow-task').last()); }).addClass('s4t-eow-add-task').html(icons.plus + '<span>Task</span>').appendTo(section);
         });
-        button('+ Category','Add category',function() { draft.categories.push({name:'New category',cards:[]}); renderCategories(); edit(); }).attr('data-eow-add-category','').appendTo(overlay.find('[data-eow-category-actions]').empty());
+        button('','Add category',function() { draft.categories.push({name:'New category',cards:[]}); renderCategories(); edit(); land(overlay.find('.s4t-eow-category').last()); }).html(icons.plus + '<span>Category</span>').attr('data-eow-add-category','').appendTo(overlay.find('[data-eow-category-actions]').empty());
     }
     function generate() {
         var generated = s4tEowCategories(board, member, week, draft.excluded);
@@ -342,19 +359,22 @@ var s4tOpenEow = (function() {
         boardId=getBoardShortLink(); if(!boardId) return;
         board=null; draft=null; member=null; week=s4tEowWeek(); sources=[{id:boardId,name:'Current board'}];
         releaseBoards=null;currentRelease=null;releaseLoading=false;releaseError='';
-        overlay=$('<div id="s4t-eow-overlay"><div id="s4t-eow-dialog" role="dialog" aria-modal="true" aria-label="EOW Update"><header><div class="s4t-feature-title"><h2>EOW Update</h2></div><span class="s4t-eow-spacer"></span><select data-eow-member aria-label="Member"></select></header><div class="s4t-eow-content"><div class="s4t-eow-config"><label class="s4t-eow-field-label">Title: <input data-eow-heading aria-label="Update heading"></label><label class="s4t-eow-field-label">Date: <span class="s4t-eow-date-field"><input data-eow-date-range aria-label="Date range heading" aria-haspopup="dialog"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M8 3v4M16 3v4M3 11h18"/></svg></span><input type="hidden" data-eow-week></label><select data-eow-mode aria-label="Points display"><option value="category_sum">Category points</option><option value="title_only">Task points</option><option value="both">Both</option><option value="none">No points</option></select><div class="s4t-eow-exclude"><button type="button" data-eow-exclude-toggle aria-expanded="false" aria-controls="s4t-eow-list-options">Exclude lists</button><div data-eow-lists id="s4t-eow-list-options" hidden></div></div></div><div class="s4t-eow-panes"><div class="s4t-eow-left"><div class="s4t-eow-pane-heading"><strong>Tasks</strong><span data-eow-category-actions></span></div><div data-eow-categories></div></div><div class="s4t-eow-preview-pane"><div class="s4t-eow-row"><strong>Slack preview <span class="s4t-eow-editable">Editable</span></strong></div><textarea data-eow-preview aria-label="Editable Slack preview" spellcheck="true"></textarea></div></div></div><footer class="s4t-eow-status" role="status"></footer><div data-eow-toast role="status" hidden></div></div></div>').appendTo('body');
+        overlay=$('<div id="s4t-eow-overlay"><div id="s4t-eow-dialog" role="dialog" aria-modal="true" aria-label="EOW Update"><header class="s4t-eow-header"><span class="s4t-eow-brand">' + icons.brand + '</span><div class="s4t-feature-title"><h2>EOW Update</h2></div><select data-eow-member aria-label="Member"></select></header><div class="s4t-eow-content"><div class="s4t-eow-config"><label class="s4t-eow-field-label"><span>Title</span><input data-eow-heading aria-label="Update heading"></label><label class="s4t-eow-field-label"><span>Date</span><span class="s4t-eow-date-field">' + icons.calendar + '<input data-eow-date-range aria-label="Date range heading" aria-haspopup="dialog"></span><input type="hidden" data-eow-week></label><select data-eow-mode aria-label="Points display"><option value="category_sum">Category points</option><option value="title_only">Task points</option><option value="both">Both</option><option value="none">No points</option></select><div class="s4t-eow-exclude"><button type="button" data-eow-exclude-toggle aria-expanded="false" aria-controls="s4t-eow-list-options">' + icons.exclude + '<span>Exclude lists</span></button><div data-eow-lists id="s4t-eow-list-options" hidden></div></div></div><div class="s4t-eow-panes"><div class="s4t-eow-left"><div class="s4t-eow-pane-heading"><strong>Tasks</strong><span data-eow-category-actions></span></div><div data-eow-categories></div></div><div class="s4t-eow-preview-pane"><div class="s4t-eow-row"><strong>Slack preview <span class="s4t-eow-editable">' + icons.pencil + 'Editable</span></strong></div><textarea data-eow-preview aria-label="Editable Slack preview" spellcheck="true"></textarea></div></div></div><footer class="s4t-eow-footer"><span class="s4t-eow-status" role="status"></span><span class="s4t-eow-hint">Click any title or points to edit. Drag a task by its dots to move it.</span></footer><div data-eow-toast role="status" hidden></div></div></div>').appendTo('body');
         var header=overlay.find('header');
         header.find('.s4t-feature-title').append(s4tFeatureHelp("EOW Update", "Create a member’s weekly Slack update.", "• Current or previous week\n• Member and Exclude lists selection\n• Editable title, dates and categories\n• Add tasks and drag to reorder\n• Category / task points\n• Editable Slack preview and copy", "Current board only. Cards match the week by due date, activity, creation or dated comments. Drafts save locally.", "Choose a member and week, review tasks and categories, edit the preview, then copy it."));
         $('<span data-eow-sources>').text(sources.map(function(source){return source.name;}).join(' + ')).insertAfter(header.find('.s4t-feature-title'));
         button('','Refresh board data',fetchData).attr('data-eow-refresh','').html(s4tRefreshIcon()).appendTo(header);
-        button('Reset','Reset draft from board cards',function() { if(!draft || !window.confirm('Replace this draft with the board cards?'))return; generate(); render(); }).attr('data-eow-reset','').appendTo(header);
+        button('','Reset draft from board cards',function() { if(!draft || !window.confirm('Replace this draft with the board cards?'))return; generate(); render(); }).attr('data-eow-reset','').html(icons.reset + '<span>Reset</span>').appendTo(overlay.find('.s4t-eow-footer'));
         button('','Copy EOW update',function() {
             if(!draft)return;
-            var current=overlay;
+            var current=overlay, action=$(this);
             if (!navigator.clipboard) { status('Select and copy the preview text.'); return; }
-            navigator.clipboard.writeText(draft.preview || '').then(function() { if(overlay===current)status('Copied. Paste into Slack.'); },function() { if(overlay===current)status('Could not copy. Select and copy the preview text.'); });
-        }).attr('data-eow-copy','').html('<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="8" y="8" width="12" height="13" rx="2"/><path d="M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h3"/></svg>').appendTo(overlay.find('.s4t-eow-preview-pane .s4t-eow-row'));
-        button('×','Close EOW Update',close).appendTo(header);
+            navigator.clipboard.writeText(draft.preview || '').then(function() { if(overlay!==current)return; status('Copied. Paste into Slack.');
+                clearTimeout(copyTimer); action.addClass('s4t-copy-success').children('span').text('Copied');
+                copyTimer=setTimeout(function() { action.removeClass('s4t-copy-success').children('span').text('Copy'); },1600);
+            },function() { if(overlay===current)status('Could not copy. Select and copy the preview text.'); });
+        }).attr('data-eow-copy','').html(icons.copy + '<span>Copy</span>').appendTo(overlay.find('.s4t-eow-preview-pane .s4t-eow-row'));
+        button('','Close EOW Update',close).html(icons.close).appendTo(header);
         overlay.find('[data-eow-mode]').insertBefore(overlay.find('[data-eow-copy]'));
         overlay.find('.s4t-eow-exclude').insertBefore(overlay.find('[data-eow-mode]'));
         var exclude=overlay.find('.s4t-eow-exclude'), trigger=overlay.find('[data-eow-exclude-toggle]');

@@ -1053,6 +1053,50 @@
 
     var activeOverlay = null;
 
+    // Icons of the header, the preview cards and the Settings screen, drawn in one line style.
+    function s4tExportIcon(paths, size) {
+        return '<svg viewBox="0 0 24 24" width="' + (size || 16) + '" height="' + (size || 16) + '" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + paths + '</svg>';
+    }
+    var EXPORT_ICONS = {
+        brand: s4tExportIcon('<path d="M21 10V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h6M3 9h18M9 9v12"/><path class="s4t-export-arrow" d="M17.5 13.5V21M14.5 18l3 3 3-3"/>', 20),
+        reset: s4tExportIcon('<path d="M4 4v5h5"/><path d="M5 9a8 8 0 1 1-1 5"/>'),
+        close: s4tExportIcon('<path d="M6 6l12 12M18 6 6 18"/>', 18),
+        sheet: s4tExportIcon('<rect x="3" y="4" width="18" height="16" rx="2.5"/><path d="M3 9.500h18M3 14.500h18M9.500 9.500V20"/>', 26),
+        changed: s4tExportIcon('<path d="M20 11a8 8 0 0 0-14.300-4L4 9M4 4v5h5M4 13a8 8 0 0 0 14.300 4L20 15M20 20v-5h-5"/>', 26),
+        eye: s4tExportIcon('<path d="M2.500 12S6 5.500 12 5.500 21.500 12 21.500 12 18 18.500 12 18.500 2.500 12 2.500 12Z"/><circle cx="12" cy="12" r="3"/>', 18),
+        gap: s4tExportIcon('<path d="M4 5h16M4 9h16M4 19h16M4 14h.01M8 14h.01M12 14h.01M16 14h.01M20 14h.01"/>')
+    };
+    var SORT_OPTIONS = [
+        ['list', 'Board List Order', s4tExportIcon('<rect x="3" y="4" width="5" height="16" rx="1.5"/><rect x="10" y="4" width="5" height="11" rx="1.5"/><rect x="17" y="4" width="4" height="7" rx="1.5"/>')],
+        ['dev', 'Developer / Assignee Name', s4tExportIcon('<circle cx="12" cy="8" r="4"/><path d="M5 21v-1a6 6 0 0 1 6-6h2a6 6 0 0 1 6 6v1"/>')],
+        ['title', 'Card Title (A-Z)', s4tExportIcon('<path d="M3 18 7 6l4 12M4.500 14h5M14 6h7l-7 12h7"/>')],
+        ['points_desc', 'Story Points (High to Low)', s4tExportIcon('<path d="M4 6h16M4 12h10M4 18h5"/>')],
+        ['points_asc', 'Story Points (Low to High)', s4tExportIcon('<path d="M4 6h5M4 12h10M4 18h16"/>')],
+        ['due', 'Due Date', s4tExportIcon('<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 11h18"/>')]
+    ];
+    var LABEL_COLORS = {
+        green: '#4bce97',
+        yellow: '#f5cd47',
+        orange: '#fea362',
+        red: '#f87168',
+        purple: '#9f8fef',
+        blue: '#579dff',
+        sky: '#6cc3e0',
+        lime: '#94c748',
+        pink: '#e774bb',
+        black: '#8590a2'
+    };
+    function labelColor(lb) { return LABEL_COLORS[((lb && lb.color) || '').split('_')[0].toLowerCase()] || '#8590a2'; }
+    // The person's Trello photo, or their initials.
+    function memberFace(m) {
+        var name = m ? (m.fullName || m.username || '') : '';
+        var face = $('<span class="s4t-export-att-avatar" aria-hidden="true">').text(m ? (m.initials || name.split(/\s+/).map(function (part) { return part.charAt(0); }).join('').slice(0, 2).toUpperCase()) : '');
+        if (!m) return face.html(s4tExportIcon('<circle cx="10" cy="8" r="4"/><path d="M3 21v-1a6 6 0 0 1 6-6h2a6 6 0 0 1 4 1.5M17 18h5"/>'));
+        var photo = typeof s4tSafeAvatarUrl === 'function' ? s4tSafeAvatarUrl(m.avatarUrl ? m.avatarUrl + '/50.png' : m.avatarHash ? 'https://trello-members.s3.amazonaws.com/' + m.id + '/' + m.avatarHash + '/50.png' : '') : '';
+        if (photo) $('<img alt="" draggable="false">').attr('src', photo).on('error', function () { $(this).remove(); }).appendTo(face);
+        return face;
+    }
+
     function s4tCloseCardExport() {
         if (activeOverlay) {
             activeOverlay.remove();
@@ -1190,6 +1234,7 @@
         dialog.html([
             '<header class="s4t-export-header s4t-modal-header">',
             '  <div class="s4t-export-title-row s4t-modal-title-area">',
+            '    <span class="s4t-export-brand" aria-hidden="true">' + EXPORT_ICONS.brand + '</span>',
             '    <div class="s4t-feature-title">',
             '      <h2 id="s4t-export-title" class="s4t-modal-title">Export Board Cards</h2>',
             '    </div>',
@@ -1198,9 +1243,9 @@
             '  </div>',
             '  <div class="s4t-export-header-actions" role="tablist">',
             '    <button type="button" class="s4t-btn s4t-btn-subtle s4t-sheet-guide-btn" id="s4t-export-guide-btn" aria-pressed="false" aria-label="Interactive Guide Tour"><svg class="s4t-guide-icon" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"></path><line x1="12" y1="17" x2="12.01" y2="17"></line></svg><span>Guide</span></button>',
-            '    <button type="button" class="s4t-btn s4t-btn-subtle s4t-sheet-reset-btn" id="s4t-header-reset-btn" data-tooltip="Reset to default columns">↺ Reset Template</button>',
+            '    <button type="button" class="s4t-btn s4t-btn-subtle s4t-sheet-reset-btn" id="s4t-header-reset-btn" data-tooltip="Reset to default columns">' + EXPORT_ICONS.reset + '<span>Reset Template</span></button>',
             '    <button type="button" class="s4t-btn s4t-btn-subtle s4t-export-tab s4t-sheet-settings-btn" id="s4t-tab-btn-exclusions" data-tab="exclusions" role="tab" aria-selected="false" data-tooltip="Exclusions &amp; Ordering Settings" aria-label="Exclusions &amp; Ordering Settings"><svg class="s4t-settings-icon" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 3-.5 2-2 1.2-2-.6-2 3.4 1.5 1.4v2.4L2.5 14l2 3.4 2-.6 2 1.2.5 3h6l.5-3 2-1.2 2 .6 2-3.4-1.5-1.2v-2.4L21.5 9l-2-3.4-2 .6-2-1.2-.5-2z"/><circle cx="12" cy="12" r="3"/></svg><span>Settings</span></button>',
-            '    <button type="button" class="s4t-export-close-btn s4t-close-btn" aria-label="Close" data-tooltip="Close">✕</button>',
+            '    <button type="button" class="s4t-export-close-btn s4t-close-btn" aria-label="Close" data-tooltip="Close">' + EXPORT_ICONS.close + '</button>',
             '  </div>',
             '</header>',
             '<div class="s4t-export-body">',
@@ -1553,7 +1598,7 @@
                     target: '.s4t-split-download-group',
                     fallbackTarget: '#s4t-btn-main-download',
                     title: 'Download Spreadsheet',
-                    desc: 'Export as Excel (.xls), or click ▼ for CSV format.',
+                    desc: 'Export as Excel (.xlsx), or click ▼ for .xls and CSV formats.',
                     placement: 'top',
                     step: 1
                 }
@@ -1674,6 +1719,21 @@
                     left = Math.max(14, Math.round(v.targetLeft));
                     top = Math.round(targetBottomY + 12);
                     arrowClass = 'arrow-top';
+                    // With every callout shown, fit it between the highlighted column controls instead of covering them.
+                    if (currentGuideStep === 'all') {
+                        var freeLeft = left, freeRight = left + tipW;
+                        validElements.forEach(function (o) {
+                            if (o === v || o.ringY > top + tipH || o.ringY + o.ringH < top) return;
+                            if (o.ringX + o.ringW <= targetCenterX) freeLeft = Math.max(freeLeft, o.ringX + o.ringW + 6);
+                            else if (o.ringX > targetCenterX) freeRight = Math.min(freeRight, o.ringX - 14);
+                        });
+                        if (freeRight - freeLeft >= 145 && freeRight - freeLeft < tipW) {
+                            $tooltip[0].style.setProperty('min-width', '0', 'important');
+                            tipW = freeRight - freeLeft;
+                            left = freeLeft;
+                            tipH = $tooltip.css('width', tipW + 'px').outerHeight() || tipH;
+                        }
+                    }
                 } else if (item.id === 'exclusions') {
                     // Position directly centered below the Settings button with an SVG stem arrow
                     left = Math.round(targetCenterX - (tipW / 2));
@@ -2199,7 +2259,6 @@
             if ($select.hasClass('s4t-sheet-source-select')) $wrap.addClass('s4t-custom-source-dropdown');
             if ($select.hasClass('s4t-sheet-type-select')) $wrap.addClass('s4t-custom-type-dropdown');
             if ($select.hasClass('s4t-sheet-cell-select')) $wrap.addClass('s4t-custom-cell-dropdown');
-            if ($select.attr('id') === 's4t-sort-select') $wrap.addClass('s4t-custom-sort-dropdown');
 
             var $trigger = $('<button type="button" class="s4t-custom-dropdown-trigger" aria-haspopup="listbox" aria-expanded="false" draggable="false">');
             var $label = $('<span class="s4t-custom-dropdown-label">');
@@ -2443,16 +2502,32 @@
         }
 
         function renderLayout() {
+            // Fresh board data rebuilds both screens, so remember the open one and how far it was scrolled.
+            var openTab = state.currentTab;
+            var scrollAreas = ['.s4t-sheet-grid-wrapper', '.s4t-export-att-sort-box', '.s4t-export-att-members', '.s4t-export-att-lists', '.s4t-export-att-labels'];
+            dialog.find('.s4t-sheet-grid-wrapper').finish(); // A slide to a new column ends where it was going.
+            var scrolled = scrollAreas.map(function (area) {
+                var el = dialog.find(area)[0];
+                return el ? [el.scrollLeft, el.scrollTop] : null;
+            });
             var body = dialog.find('.s4t-export-body').empty();
 
             function switchView(tab) {
                 if (isGuideActive && tab !== 'sheet') {
                     toggleGuideMode();
                 }
+                // A hidden sheet reports no scroll position, so keep it while the Settings screen is open.
+                var grid = dialog.find('.s4t-sheet-grid-wrapper').finish()[0];
+                if (grid && tab !== 'sheet' && state.currentTab === 'sheet') state.sheetScroll = [grid.scrollLeft, grid.scrollTop];
+                var cameBack = tab === 'sheet' && state.currentTab !== 'sheet';
                 state.currentTab = tab;
                 if (tab === 'sheet') {
                     dialog.find('#s4t-tab-sheet-view').prop('hidden', false);
                     dialog.find('#s4t-tab-exclusions-view').prop('hidden', true);
+                    if (cameBack && grid && state.sheetScroll) {
+                        grid.scrollLeft = state.sheetScroll[0];
+                        grid.scrollTop = state.sheetScroll[1];
+                    }
                     dialog.find('#s4t-header-reset-btn').show();
                     dialog.find('#s4t-tab-btn-exclusions').removeClass('s4t-settings-active s4t-tab-active').attr('aria-pressed', 'false').attr('aria-selected', 'false');
                 } else {
@@ -2496,6 +2571,14 @@
 
             // Render Footer with Actions
             renderFooter();
+
+            if (openTab === 'exclusions') switchView(openTab);
+            scrollAreas.forEach(function (area, i) {
+                var el = dialog.find(area)[0];
+                if (!el || !scrolled[i]) return;
+                el.scrollLeft = scrolled[i][0];
+                el.scrollTop = scrolled[i][1];
+            });
         }
 
         function renderSheetTab(container) {
@@ -2918,10 +3001,10 @@
                 var blurOverlay = $('<div class="s4t-sheet-preview-blur-overlay">');
                 var ctaCard = $('<div class="s4t-sheet-preview-cta-card">');
                 ctaCard.html([
-                    '<div class="s4t-sheet-preview-cta-icon">📊</div>',
+                    '<div class="s4t-sheet-preview-cta-icon" aria-hidden="true">' + EXPORT_ICONS.sheet + '</div>',
                     '<div class="s4t-sheet-preview-cta-title">Spreadsheet Preview</div>',
                     '<p class="s4t-sheet-preview-cta-text">Click below to view a 20-card preview using your customized columns and exclusions.</p>',
-                    '<button type="button" class="s4t-btn s4t-btn-primary s4t-btn-generate-preview">👁️ Generate 20-Card Preview</button>'
+                    '<button type="button" class="s4t-btn s4t-btn-primary s4t-btn-generate-preview">' + EXPORT_ICONS.eye + '<span>Generate 20-Card Preview</span></button>'
                 ].join(''));
 
                 ctaCard.find('.s4t-btn-generate-preview').on('click', function () {
@@ -2954,9 +3037,9 @@
                 var dirtyOverlay = $('<div class="s4t-sheet-preview-blur-overlay s4t-dirty-blur-overlay">');
                 var dirtyCard = $('<div class="s4t-dirty-dark-card">');
                 dirtyCard.html([
-                    '<div class="s4t-dirty-icon">⚡</div>',
+                    '<div class="s4t-dirty-icon" aria-hidden="true">' + EXPORT_ICONS.changed + '</div>',
                     '<div class="s4t-dirty-title">Column or exclusion settings changed.</div>',
-                    '<button type="button" class="s4t-btn s4t-btn-primary s4t-dirty-refresh-btn">👁️ Generate Preview</button>'
+                    '<button type="button" class="s4t-btn s4t-btn-primary s4t-dirty-refresh-btn">' + EXPORT_ICONS.eye + '<span>Generate Preview</span></button>'
                 ].join(''));
 
                 dirtyCard.find('.s4t-dirty-refresh-btn').on('click', function () {
@@ -3324,31 +3407,33 @@
         function renderExclusionsTab(container) {
             container.empty();
 
-            var header = $('<div class="s4t-export-att-header">');
+            var header = $('<div class="s4t-export-att-header s4t-export-att-col">');
             header.append([
-                '<div class="s4t-export-att-heading">',
-                '  <div class="s4t-exclusions-title-row">',
-                '    <button type="button" class="s4t-btn s4t-btn-subtle s4t-btn-back-to-sheet" id="s4t-btn-back-to-sheet" data-tooltip="Return to Sheet"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="19" y1="12" x2="5" y2="12"></line><polyline points="12 19 5 12 12 5"></polyline></svg><span>Back to Sheet</span></button>',
-                '    <h3>Exclusions &amp; Sort Ordering</h3>',
-                '  </div>',
+                '<div class="s4t-export-att-column-heading">',
+                '  <div class="s4t-export-att-heading-title"><h4>Arrange rows</h4></div>',
+                '  <button type="button" class="s4t-btn s4t-btn-subtle s4t-btn-back-to-sheet" id="s4t-btn-back-to-sheet" data-tooltip="Return to Sheet"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="19" y1="12" x2="5" y2="12"></line><polyline points="12 19 5 12 12 5"></polyline></svg><span>Back to Sheet</span></button>',
                 '</div>',
                 '<div class="s4t-export-att-sort-box">',
-                '  <label class="s4t-sheet-topbar-toggle s4t-export-separator-toggle" data-tooltip="Insert an empty line break row between groups (e.g. per developer or list)">',
+                '  <label class="s4t-export-att-check s4t-export-separator-toggle" data-tooltip="Insert an empty line break row between groups (e.g. per developer or list)">',
+                '    <span class="s4t-export-att-tile" aria-hidden="true">' + EXPORT_ICONS.gap + '</span>',
                 '    <input type="checkbox" id="s4t-toggle-separator"' + (state.insertSeparatorRow ? ' checked' : '') + '>',
                 '    <span>Line break between groups</span>',
                 '  </label>',
-                '  <label for="s4t-sort-select"><strong>Sort Rows By:</strong></label>',
-                '  <select id="s4t-sort-select" class="s4t-export-select">',
-                '    <option value="list"' + (state.sortBy === 'list' ? ' selected' : '') + '>Board List Order</option>',
-                '    <option value="dev"' + (state.sortBy === 'dev' ? ' selected' : '') + '>Developer / Assignee Name</option>',
-                '    <option value="title"' + (state.sortBy === 'title' ? ' selected' : '') + '>Card Title (A-Z)</option>',
-                '    <option value="points_desc"' + (state.sortBy === 'points_desc' ? ' selected' : '') + '>Story Points (High to Low)</option>',
-                '    <option value="points_asc"' + (state.sortBy === 'points_asc' ? ' selected' : '') + '>Story Points (Low to High)</option>',
-                '    <option value="due"' + (state.sortBy === 'due' ? ' selected' : '') + '>Due Date</option>',
-                '  </select>',
+                '  <h4 id="s4t-sort-title">Sort Rows By:</h4>',
+                '  <div class="s4t-export-sort-options" role="radiogroup" aria-labelledby="s4t-sort-title"></div>',
                 '</div>'
             ].join(''));
-            container.append(header);
+            SORT_OPTIONS.forEach(function (option) {
+                $('<label class="s4t-export-att-check s4t-export-sort-option">').append(
+                    $('<span class="s4t-export-att-tile" aria-hidden="true">').html(option[2]),
+                    $('<input type="radio" name="s4t-sort-rows">').val(option[0]).prop('checked', state.sortBy === option[0]),
+                    $('<span>').text(option[1])
+                ).appendTo(header.find('.s4t-export-sort-options'));
+            });
+            header.find('[name="s4t-sort-rows"]').on('change', function () {
+                state.sortBy = this.value;
+                onExclusionsChanged();
+            });
 
             header.find('#s4t-toggle-separator').on('change', function () {
                 state.insertSeparatorRow = this.checked;
@@ -3358,13 +3443,14 @@
             });
 
             // Columns Grid modeled strictly after Attention panel (.s4t-export-att-columns)
-            // Columns Grid modeled strictly after Attention panel (.s4t-export-att-columns)
-            var columnsGrid = $('<div class="s4t-export-att-columns">');
+            var columnsGrid = $('<div class="s4t-export-att-columns">').append(header);
 
             var attInfoSvg = '<svg class="s4t-att-info-svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="16" x2="12" y2="12"></line><line x1="12" y1="8" x2="12.01" y2="8"></line></svg>';
             function makeAttInfoIcon(label, tooltip) {
                 return $('<span class="s4t-att-info-icon" tabindex="0" role="button" aria-label="' + s4tEscapeHtml(label) + '" data-tooltip="' + s4tEscapeHtml(tooltip) + '"></span>').append(attInfoSvg);
             }
+
+            header.find('.s4t-export-att-heading-title').append(makeAttInfoIcon('Arrange rows details', 'Choose the order of the rows, and how groups are separated in the sheet.'));
 
             // 1. Members Column (Column 1)
             var membersCol = $('<div class="s4t-export-att-col">');
@@ -3409,7 +3495,7 @@
 
             membersHead.find('.s4t-export-att-member-group').append(
                 $('<label class="s4t-export-att-group-toggle" data-tooltip="All members (' + allMemberIds.length + ')">')
-                    .append(allMembersInput)
+                    .append(allMembersInput, $('<span aria-hidden="true">').text('All'))
                     .on('mousedown pointerdown', function () { $(this).addClass('s4t-tooltip-dismissed'); })
                     .on('mouseleave focusout', function () { $(this).removeClass('s4t-tooltip-dismissed'); })
             );
@@ -3425,10 +3511,12 @@
                 renderExcludeLists();
                 onExclusionsChanged();
             });
-            unassignedOpt.append(unassignedChk, $('<span><em>(Unassigned cards)</em></span>'));
-            membersScroll.append(unassignedOpt);
+            unassignedOpt.append(unassignedChk, memberFace(null), $('<span>').text('Unassigned cards'));
 
-            (state.boardData.members || []).forEach(function (m) {
+            // Same order as Attention filters: A to Z, then the cards without a member.
+            (state.boardData.members || []).slice().sort(function (a, b) {
+                return (a.fullName || a.username || '').localeCompare(b.fullName || b.username || '');
+            }).forEach(function (m) {
                 var isIncluded = !state.excludedMemberIds.has(m.id);
                 var opt2 = $('<label class="s4t-export-att-option">');
                 var chk2 = $('<input type="checkbox" data-member-toggle="' + s4tEscapeHtml(m.id) + '"' + (isIncluded ? ' checked' : '') + '>');
@@ -3439,9 +3527,10 @@
                     renderExcludeLists();
                     onExclusionsChanged();
                 });
-                opt2.append(chk2, $('<span>').text(m.fullName || m.username));
+                opt2.append(chk2, memberFace(m), $('<span>').text(m.fullName || m.username));
                 membersScroll.append(opt2);
             });
+            membersScroll.append(unassignedOpt);
             membersCol.append(membersScroll);
             updateMemberGroupToggle();
             columnsGrid.append(membersCol);
@@ -3530,7 +3619,7 @@
                     });
                     var toggleLabel = $('<label class="s4t-export-att-group-toggle">')
                         .attr('data-tooltip', description)
-                        .append(input)
+                        .append(input, $('<span aria-hidden="true">').text({ all: 'All', todo: 'Todo', 'not-sure': 'Not Sure' }[group.key]))
                         .on('mousedown pointerdown', function () { $(this).addClass('s4t-tooltip-dismissed'); })
                         .on('mouseleave focusout', function () { $(this).removeClass('s4t-tooltip-dismissed'); });
                     groupsContainer.append(toggleLabel);
@@ -3583,19 +3672,6 @@
             );
             labelsCol.append(labelsHead);
 
-            var LABEL_COLORS = {
-                green: '#4bce97',
-                yellow: '#f5cd47',
-                orange: '#fea362',
-                red: '#f87168',
-                purple: '#9f8fef',
-                blue: '#579dff',
-                sky: '#6cc3e0',
-                lime: '#94c748',
-                pink: '#e774bb',
-                black: '#8590a2'
-            };
-
             var allLabelKeys = ['__unlabeled__'].concat((state.boardData.labels || []).map(function (lb) { return lb.id || lb.name; }));
 
             function updateLabelGroupToggle() {
@@ -3627,7 +3703,7 @@
 
             labelsHead.find('.s4t-export-att-label-group').append(
                 $('<label class="s4t-export-att-group-toggle" data-tooltip="All labels (' + allLabelKeys.length + ')">')
-                    .append(allLabelsInput)
+                    .append(allLabelsInput, $('<span aria-hidden="true">').text('All'))
                     .on('mousedown pointerdown', function () { $(this).addClass('s4t-tooltip-dismissed'); })
                     .on('mouseleave focusout', function () { $(this).removeClass('s4t-tooltip-dismissed'); })
             );
@@ -3643,10 +3719,11 @@
                 onExclusionsChanged();
             });
             var unlabeledDot = $('<span class="s4t-export-att-label-dot s4t-label-dot-none" aria-hidden="true">');
-            unlabeledOpt.append(unlabeledChk, unlabeledDot, $('<span><em>(Cards with no label)</em></span>'));
-            labelsScroll.append(unlabeledOpt);
+            unlabeledOpt.append(unlabeledChk, unlabeledDot, $('<span>').text('No labels'));
 
-            (state.boardData.labels || []).forEach(function (lb) {
+            (state.boardData.labels || []).slice().sort(function (a, b) {
+                return (a.name || a.color || '').localeCompare(b.name || b.color || '');
+            }).forEach(function (lb) {
                 var key = lb.id || lb.name;
                 var isIncluded = !state.excludedLabelIds.has(key);
                 var opt3 = $('<label class="s4t-export-att-option">');
@@ -3657,26 +3734,17 @@
                     updateLabelGroupToggle();
                     onExclusionsChanged();
                 });
-                var colorKey = (lb.color || '').split('_')[0].toLowerCase();
-                var colorHex = LABEL_COLORS[colorKey] || '#8590a2';
-                var dot = $('<span class="s4t-export-att-label-dot" aria-hidden="true">').css('background-color', colorHex);
+                var dot = $('<span class="s4t-export-att-label-dot" aria-hidden="true">').css('background-color', labelColor(lb));
                 var labelName = lb.name || (lb.color ? lb.color.replace(/_/g, ' ') + ' (unnamed)' : 'Unnamed label');
                 opt3.append(chk3, dot, $('<span>').text(labelName));
                 labelsScroll.append(opt3);
             });
+            labelsScroll.append(unlabeledOpt);
             labelsCol.append(labelsScroll);
             updateLabelGroupToggle();
             columnsGrid.append(labelsCol);
 
             container.append(columnsGrid);
-
-            // Bind sort select
-            var sortSelect = header.find('#s4t-sort-select');
-            attachDropdownHover(sortSelect);
-            sortSelect.on('change', function () {
-                state.sortBy = $(this).val();
-                onExclusionsChanged();
-            });
         }
 
         function onExclusionsChanged() {

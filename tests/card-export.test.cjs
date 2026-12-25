@@ -554,7 +554,7 @@ test('card-export: guide banner popover prevents upward UI shift, validation dis
     // 3. Dropdowns open on single click and hover without double click
     assert.ok(ce.includes("attachDropdownHover(sourceSelect)"), 'Source select must have attachDropdownHover');
     assert.ok(ce.includes("attachDropdownHover(typeSelect)"), 'Type select must have attachDropdownHover');
-    assert.ok(ce.includes("attachDropdownHover(sortSelect)"), 'Sort select must have attachDropdownHover');
+    assert.ok(ce.includes("header.find('[name=\"s4t-sort-rows\"]').on('change'"), 'Sort order must be a row of choices that updates the export');
     assert.ok(!ce.includes("if (document.activeElement === this) this.blur()"), 'attachDropdownHover must not blur on mousedown, which caused double-click bug');
     assert.ok(ce.includes("formatToggle.on('click', function (e) {\n                e.stopPropagation();\n                if (hasValidationErrors()) {\n                    dialog.find('.s4t-input-required-error:first').focus();\n                    showToast('⚠️ Required: Please fill in custom options before choosing export format.');\n                    return;\n                }\n                formatMenu.prop('hidden', false);"), 'Format toggle button must open on single click');
 
@@ -627,6 +627,7 @@ test('card-export Tab 2: info icons in headers, member-scoped Exclude lists, vib
     assert.ok(ce.includes('function makeAttInfoIcon(label, tooltip)'), 'card-export.js must define makeAttInfoIcon helper');
     assert.ok(ce.includes('s4t-att-info-icon'), 'makeAttInfoIcon must render .s4t-att-info-icon button');
     assert.ok(ce.includes('s4t-export-att-heading-title'), 'Column headings must wrap title and info icon in .s4t-export-att-heading-title');
+    assert.ok(ce.includes('(state.boardData.members || []).slice().sort(') && ce.includes('(state.boardData.labels || []).slice().sort('), 'Members and labels must be listed A to Z, as in Attention filters');
     assert.ok(ce.includes('Match any selected member. All members are included by default.'), 'Members header info icon tooltip must contain member description');
     assert.ok(ce.includes('Cards in checked lists are excluded from export.'), 'Exclude lists header info icon tooltip must contain list description');
     assert.ok(ce.includes('Match any selected label. All labels and unlabeled cards are included by default.'), 'Labels header info icon tooltip must contain label description');
@@ -1217,6 +1218,8 @@ test('card-export: modern Trello export menu insertion, PO dot labels validation
     // 5. Dynamic re-sync on window focus and forceRefresh board fetching
     assert.ok(ce.includes("fetchBoardData(boardShortLink, true"), 'card-export.js must fetch fresh board data with forceRefresh=true');
     assert.ok(ce.includes("$(window).off('focus.s4tExportSync').on('focus.s4tExportSync'"), 'card-export.js must re-sync dot labels on window focus');
+    assert.ok(ce.includes("if (openTab === 'exclusions') switchView(openTab);"), 'A re-sync must keep the Settings screen open');
+    assert.ok(ce.includes('el.scrollLeft = scrolled[i][0];') && ce.includes('grid.scrollLeft = state.sheetScroll[0];'), 'A re-sync must keep the sheet scrolled where it was');
     assert.ok(ce.includes("latestDotLabels = s4tGetDotLabels(data);"), 'setupLookup must dynamically refresh PO options from fresh data');
 });
 
@@ -1422,7 +1425,7 @@ test('card-export: 3-step tour organization, clean tooltip copy, and single high
         { title: 'Custom Dropdown Options', desc: 'Enter comma-separated options to create cell dropdowns.' },
         { title: 'Live 20-Card Preview', desc: 'Preview formatted rows with your rules before exporting.' },
         { title: 'Active Column Count', desc: 'Total visible columns included in the export.' },
-        { title: 'Download Spreadsheet', desc: 'Export as Excel (.xls), or click ▼ for CSV format.' }
+        { title: 'Download Spreadsheet', desc: 'Export as Excel (.xlsx), or click ▼ for .xls and CSV formats.' }
     ];
 
     expectedTooltips.forEach(t => {
