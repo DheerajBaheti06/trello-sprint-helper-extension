@@ -375,3 +375,22 @@ test('cleanTitle strips points and question marks while retaining non-point brac
     assert.equal(cardCopy.cleanTitle(null), '');
 });
 
+test('comment copy dock uses out-of-flow absolute positioning instead of float and avoids hover transition thrashing', () => {
+    const fs = require('node:fs');
+    const path = require('node:path');
+    const css = fs.readFileSync(path.join(__dirname, '../sprint-helper.css'), 'utf8');
+    const js = fs.readFileSync(path.join(__dirname, '../card-copy.js'), 'utf8');
+
+    assert.match(css, /\.s4t-comment-copy-host\s*\{\s*position:relative;\s*\}/);
+    assert.match(css, /\.s4t-comment-copy-dock\s*\{\s*position:absolute;\s*top:0;\s*right:0;/);
+    assert.doesNotMatch(css, /\.s4t-comment-copy-dock\s*\{\s*float:right;/);
+    assert.match(css, /\.s4t-comment-copy-dock\s*>\s*\.s4t-card-copy-comment\s*\{[^}]*top:4px;\s*right:0;/);
+    assert.match(css, /\.s4t-card-copy\.s4t-card-copy-comment\s*\{[^}]*border-color \.15s ease,box-shadow \.15s ease;/);
+    assert.doesNotMatch(css, /\.s4t-comment-copy-dock\s*>\s*\.s4t-card-copy-comment\s*\{[^}]*pointer-events:auto;/);
+
+    assert.ok(js.includes('s4t-comment-copy-host'), 'card-copy.js must anchor static comment hosts with .s4t-comment-copy-host');
+    assert.ok(js.includes('hasContainingBlock'), 'card-copy.js must guard against intermediate containing blocks');
+    assert.ok(js.includes("event.target.closest('.s4t-card-copy,.s4t-comment-copy-dock,.s4t-card-toast')"), 'schedulePosition must ignore self transitionend/animationend events');
+});
+
+

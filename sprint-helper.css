@@ -2967,28 +2967,923 @@ textarea[data-testid="card-name-input"],
 #s4t-icon-tooltip .s4t-help-section span { white-space:pre-line; }
 
 .s4t-checklist-actions > .s4t-checklist-action { width:100%; min-width:104px; white-space:nowrap; padding:5px 12px; }
-#s4t-preferences-overlay { position:fixed; inset:0; z-index:2147483646; display:flex; align-items:center; justify-content:center; padding:20px; background:#0007; }
-#s4t-preferences-dialog { display:flex; flex-direction:column; width:min(820px,100%); max-height:90vh; overflow:hidden; border-radius:14px; background:var(--ds-surface-overlay,#fff); color:var(--ds-text,#172b4d); box-shadow:0 12px 40px #0004; font:14px/1.45 var(--s4t-font-family, system-ui, sans-serif); }
-#s4t-preferences-dialog header, #s4t-preferences-dialog footer { display:flex; align-items:center; justify-content:space-between; gap:12px; padding:14px 18px; flex-shrink:0; }
-#s4t-preferences-dialog h2 { margin:0; font-size:18px; }
-#s4t-preferences-dialog > p { padding:0 18px 12px; margin:0; color:var(--ds-text-subtle,#626f86); }
-#s4t-preferences-dialog button { cursor:pointer; border:0; border-radius:7px; padding:7px 10px; background:var(--ds-background-neutral,#f1f2f4); color:inherit; font:inherit; }
-#s4t-preferences-dialog button:hover { background:var(--ds-background-neutral-hovered,#dcdfe4); }
-#s4t-preferences-dialog .s4t-preferences-groups { overflow:auto; padding:4px 18px 24px; display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:16px; }
-#s4t-preferences-dialog fieldset { margin:0; border:1px solid var(--ds-border,#dcdfe4); border-radius:10px; padding:10px 12px; min-width:0; }
-#s4t-preferences-dialog legend { padding:0 5px; font-weight:650; }
-#s4t-preferences-dialog label { display:flex; align-items:flex-start; gap:9px; padding:7px 0; cursor:pointer; }
-#s4t-preferences-dialog input { margin:3px 0 0; flex-shrink:0; accent-color:var(--ds-background-brand-bold,#0c66e4); }
-#s4t-preferences-dialog .s4t-preference-heading { display:inline-flex; align-items:center; gap:7px; font-weight:500; }
-#s4t-preferences-dialog .s4t-preference-icon { display:inline-flex; align-items:center; justify-content:center; width:18px; height:18px; flex-shrink:0; color:var(--ds-text-subtle,#44546f); transition:color .15s ease; }
-#s4t-preferences-dialog .s4t-preference-icon svg { display:block; width:16px; height:16px; flex-shrink:0; }
-#s4t-preferences-dialog .s4t-preference-icon .fi-tr-registration-paper { display:inline-flex; align-items:center; justify-content:center; }
-#s4t-preferences-dialog .s4t-preference-icon .fi-tr-registration-paper svg { width:14px; height:14px; }
-#s4t-preferences-dialog label:hover .s4t-preference-icon { color:var(--ds-text-selected,#0c66e4); }
-#s4t-preferences-dialog small { display:block; margin-top:2px; color:var(--ds-text-subtle,#626f86); font-size:12px; }
-#s4t-preferences-dialog :focus-visible { outline:2px solid var(--ds-border-focused,#388bff); outline-offset:2px; }
-#s4t-preferences-dialog footer [role=status] { font-size:12px; color:var(--ds-text-subtle,#626f86); }
-@media(max-width:600px) { #s4t-preferences-dialog .s4t-preferences-groups { grid-template-columns:1fr; } }
+/* ==========================================================================
+   Settings popup
+   Theme: slim teal header, neutral canvas, phone-style quick-setting widgets.
+   One panel per section. Each part of a tile has its own colour role:
+   grey surface, light icon, teal only on the switch. Off = outlined and muted. Descriptions live in one
+   shared tooltip so every setting fits on a single screen.
+   Every colour comes from the variables below, so another popup can adopt the
+   theme by reusing this block.
+   ========================================================================== */
+#s4t-preferences-overlay {
+    --s4t-pref-scrim: rgba(9, 30, 66, 0.42);
+    --s4t-pref-band: #0f766e;
+    --s4t-pref-on-band: #ffffff;
+    --s4t-pref-band-muted: #f0fdfa;
+    --s4t-pref-band-well: rgba(9, 30, 66, 0.24);
+    --s4t-pref-band-line: rgba(255, 255, 255, 0.28);
+    --s4t-pref-canvas: #f4f5f7;
+    --s4t-pref-card: #ffffff;
+    --s4t-pref-subtle: #f4f5f7;
+    --s4t-pref-hover: rgba(9, 30, 66, 0.045);
+    --s4t-pref-input-bg: #ffffff;
+    --s4t-pref-border: var(--ds-border, #dfe1e6);
+    --s4t-pref-text: var(--ds-text, #172b4d);
+    --s4t-pref-muted: var(--ds-text-subtle, #626f86);
+    --s4t-pref-accent: #0f766e;
+    --s4t-pref-accent-soft: rgba(15, 118, 110, 0.10);
+    --s4t-pref-tip-bg: #172b4d;
+    --s4t-pref-tip-text: #ffffff;
+    --s4t-pref-accent-border: rgba(15, 118, 110, 0.24);
+    --s4t-pref-sheets: #0b8043;
+    --s4t-pref-sheets-soft: rgba(15, 157, 88, 0.08);
+    --s4t-pref-sheets-border: rgba(15, 157, 88, 0.26);
+    --s4t-pref-warn: #974f0c;
+    --s4t-pref-warn-soft: rgba(245, 205, 71, 0.22);
+    --s4t-pref-danger: #c9372c;
+    --s4t-pref-danger-soft: rgba(201, 55, 44, 0.08);
+    --s4t-pref-danger-border: rgba(201, 55, 44, 0.30);
+    --s4t-pref-shadow: 0 24px 60px rgba(9, 30, 66, 0.28), 0 4px 16px rgba(9, 30, 66, 0.10);
+    --s4t-pref-card-shadow: 0 1px 2px rgba(9, 30, 66, 0.08), 0 4px 12px rgba(9, 30, 66, 0.05);
+    --s4t-pref-tile-on: #f4f5f7;
+    --s4t-pref-icon-on: #ffffff;
+    --s4t-pref-icon-size: 26px; /* change only this to resize the tile icons */
+    --s4t-pref-icon-off: #f4f5f7;
+    --s4t-pref-switch-off: #c1c7d0;
+    --s4t-pref-switch-knob: #ffffff;
+    --s4t-pref-scrollbar: rgba(9, 30, 66, 0.20);
+    --s4t-pref-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23626f86' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+    color-scheme: light;
+
+    position: fixed;
+    inset: 0;
+    z-index: 2147483646;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    background: var(--s4t-pref-scrim);
+    backdrop-filter: blur(8px) saturate(115%);
+    -webkit-backdrop-filter: blur(8px) saturate(115%);
+    animation: s4t-pref-overlay-in 0.18s ease-out both;
+}
+:is([data-color-mode="dark"], [data-theme="dark"], .theme-dark, .dark-theme) #s4t-preferences-overlay {
+    --s4t-pref-scrim: rgba(0, 0, 0, 0.66);
+    --s4t-pref-band: color-mix(in srgb, #0f766e 62%, #101214);
+    --s4t-pref-band-well: rgba(0, 0, 0, 0.28);
+    --s4t-pref-band-line: rgba(255, 255, 255, 0.18);
+    --s4t-pref-canvas: #181c20;
+    --s4t-pref-card: #22272b;
+    --s4t-pref-subtle: rgba(255, 255, 255, 0.06);
+    --s4t-pref-hover: rgba(255, 255, 255, 0.045);
+    --s4t-pref-input-bg: #181c20;
+    --s4t-pref-border: #343d46;
+    --s4t-pref-text: #e6edf3;
+    --s4t-pref-muted: #9fadbc;
+    --s4t-pref-accent: #14b8a6;
+    --s4t-pref-accent-soft: rgba(20, 184, 166, 0.14);
+    --s4t-pref-tip-bg: #e6edf3;
+    --s4t-pref-tip-text: #101214;
+    --s4t-pref-accent-border: rgba(20, 184, 166, 0.30);
+    --s4t-pref-sheets-soft: rgba(16, 163, 92, 0.16);
+    --s4t-pref-sheets-border: rgba(75, 206, 151, 0.30);
+    --s4t-pref-warn: #f8e6a0;
+    --s4t-pref-warn-soft: rgba(127, 95, 1, 0.35);
+    --s4t-pref-danger: #f87171;
+    --s4t-pref-danger-soft: rgba(248, 113, 113, 0.10);
+    --s4t-pref-danger-border: rgba(248, 113, 113, 0.30);
+    --s4t-pref-shadow: 0 28px 72px rgba(0, 0, 0, 0.72), 0 0 0 1px #343d46;
+    --s4t-pref-card-shadow: 0 1px 2px rgba(0, 0, 0, 0.32);
+    --s4t-pref-tile-on: #2e353b;
+    --s4t-pref-icon-on: #454f59;
+    --s4t-pref-icon-off: #343d46;
+    --s4t-pref-switch-off: #454f59;
+    --s4t-pref-switch-knob: #f1f5f9;
+    --s4t-pref-scrollbar: rgba(255, 255, 255, 0.18);
+    --s4t-pref-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%239fadbc' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+    color-scheme: dark;
+}
+
+/* The height is fixed so the popup does not jump while the filter narrows the list. */
+#s4t-preferences-dialog {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    box-sizing: border-box;
+    width: min(980px, 100%);
+    height: min(798px, 92vh);
+    overflow: hidden;
+    border-radius: 20px;
+    background: var(--s4t-pref-canvas);
+    color: var(--s4t-pref-text);
+    box-shadow: var(--s4t-pref-shadow);
+    font: 14px/1.45 var(--s4t-font-family, system-ui, sans-serif);
+    animation: s4t-pref-dialog-in 0.26s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+/* Filtering never moves a card: matches are outlined, everything else turns grey
+   in place. Grey cards stay readable but cannot be hovered or clicked. */
+#s4t-preferences-dialog label.s4t-preference-label.is-filtered-out,
+#s4t-preferences-dialog fieldset:is(.s4t-preferences-font, .s4t-preferences-sheets).is-filtered-out > label {
+    opacity: 0.6;
+    filter: grayscale(1);
+    pointer-events: none;
+}
+#s4t-preferences-dialog .is-filtered-out > :is(legend, h3) { opacity: 0.6; }
+#s4t-preferences-dialog fieldset > label { transition: opacity 0.18s ease; }
+#s4t-preferences-dialog .s4t-preferences-groups:has(.is-filtered-out) label.s4t-preference-label:not(.is-filtered-out) { border-color: var(--s4t-pref-accent); }
+#s4t-preferences-dialog :focus-visible {
+    outline: 2px solid var(--s4t-pref-accent);
+    outline-offset: 2px;
+}
+
+/* Buttons */
+#s4t-preferences-dialog button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    box-sizing: border-box;
+    height: 34px;
+    min-height: 0;
+    margin: 0;
+    padding: 0 12px;
+    border: 1px solid var(--s4t-pref-border);
+    border-radius: 8px;
+    background: var(--s4t-pref-card);
+    color: var(--s4t-pref-text);
+    box-shadow: none;
+    font: inherit;
+    font-size: 13px;
+    font-weight: 500;
+    white-space: nowrap;
+    cursor: pointer;
+    transition: transform 0.16s cubic-bezier(0.16, 1, 0.3, 1), background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+#s4t-preferences-dialog button svg { flex-shrink: 0; }
+#s4t-preferences-dialog button:active:not(:disabled) { transform: scale(0.97); }
+
+/* Header: one slim row with title, filter and close */
+#s4t-preferences-dialog header {
+    display: flex;
+    align-items: center;
+    flex-shrink: 0;
+    gap: 10px;
+    padding: 12px 12px 12px 20px;
+    background: var(--s4t-pref-band);
+    color: var(--s4t-pref-on-band);
+}
+#s4t-preferences-dialog header :focus-visible { outline-color: var(--s4t-pref-on-band); }
+#s4t-preferences-dialog .s4t-pref-title-wrap {
+    display: flex;
+    flex: 1 1 auto;
+    align-items: center;
+    gap: 12px;
+    min-width: 0;
+}
+#s4t-preferences-dialog .s4t-pref-brand-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    width: 34px;
+    height: 34px;
+    border-radius: 10px;
+    background: #ffffff;
+    color: #0f766e;
+}
+#s4t-preferences-dialog .s4t-pref-brand-icon svg { width: 21px; height: 21px; }
+#s4t-preferences-dialog .s4t-pref-title-stack {
+    display: flex;
+    flex: 1 1 auto;
+    align-items: center;
+    gap: 12px;
+    min-width: 0;
+}
+#s4t-preferences-dialog h2 {
+    margin: 0;
+    color: inherit;
+    font-size: 19px;
+    font-weight: 700;
+    line-height: 1.2;
+    letter-spacing: -0.015em;
+}
+#s4t-preferences-dialog .s4t-pref-count {
+    padding: 3px 10px;
+    border-radius: 999px;
+    background: var(--s4t-pref-band-well);
+    color: var(--s4t-pref-on-band);
+    font-size: 12px;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    line-height: 1.3;
+    white-space: nowrap;
+}
+#s4t-preferences-dialog .s4t-pref-count.is-pulse { animation: s4t-pref-badge-pop 0.24s cubic-bezier(0.34, 1.56, 0.64, 1); }
+#s4t-preferences-dialog .s4t-pref-close-btn {
+    flex-shrink: 0;
+    width: 34px;
+    padding: 0;
+    border-color: transparent;
+    background: transparent;
+    color: var(--s4t-pref-on-band);
+    font-size: 14px;
+}
+#s4t-preferences-dialog .s4t-pref-close-btn:hover { background: var(--s4t-pref-band-well); }
+
+#s4t-preferences-dialog .s4t-pref-search-wrap {
+    display: flex;
+    flex: 0 1 260px;
+    align-items: center;
+    gap: 9px;
+    box-sizing: border-box;
+    height: 36px;
+    min-width: 0;
+    margin: 0;
+    padding: 0 13px;
+    border: 1px solid transparent;
+    border-radius: 10px;
+    background: var(--s4t-pref-band-well);
+    color: var(--s4t-pref-on-band);
+    color-scheme: dark; /* light clear button on the dark field */
+    cursor: text;
+    transition: border-color 0.16s ease, box-shadow 0.16s ease;
+}
+#s4t-preferences-dialog .s4t-pref-search-wrap:hover { border-color: var(--s4t-pref-band-line); }
+#s4t-preferences-dialog .s4t-pref-search-wrap:focus-within {
+    border-color: var(--s4t-pref-on-band);
+    box-shadow: 0 0 0 3px var(--s4t-pref-band-line);
+}
+#s4t-preferences-dialog .s4t-pref-search-input {
+    appearance: none;
+    -webkit-appearance: none;
+    width: 100%;
+    min-width: 0;
+    min-height: 0;
+    margin: 0 !important;
+    padding: 0 !important;
+    border: 0 !important;
+    outline: none !important;
+    background: transparent !important;
+    box-shadow: none !important;
+    color: var(--s4t-pref-on-band);
+    font: inherit;
+    font-size: 13px;
+    font-weight: 400;
+}
+#s4t-preferences-dialog .s4t-pref-search-input::placeholder {
+    color: var(--s4t-pref-band-muted);
+    opacity: 1;
+}
+
+/* Body: every section is a panel on the canvas */
+#s4t-preferences-dialog .s4t-preferences-groups {
+    display: grid;
+    flex: 1 1 auto;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    align-content: start;
+    gap: 12px;
+    min-height: 0;
+    padding: 14px 10px 14px 20px; /* right padding + scrollbar gutter = 20px */
+    overflow: auto;
+    scrollbar-gutter: stable;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+    scrollbar-color: var(--s4t-pref-scrollbar) transparent;
+}
+#s4t-preferences-dialog fieldset {
+    min-width: 0;
+    margin: 0;
+    box-sizing: border-box;
+    padding: 12px;
+    border: 1px solid var(--s4t-pref-border);
+    border-radius: 16px;
+    background: var(--s4t-pref-card);
+    box-shadow: var(--s4t-pref-card-shadow);
+    transition: opacity 0.18s ease;
+    animation: s4t-pref-card-in 0.28s cubic-bezier(0.16, 1, 0.3, 1) var(--s4t-pref-delay, 0ms) both;
+}
+#s4t-preferences-dialog legend {
+    float: left; /* lets the legend take part in the fieldset's own layout */
+    box-sizing: border-box;
+    width: 100%;
+    margin: 0;
+    padding: 0 2px 10px;
+    border: 0;
+    transition: opacity 0.18s ease;
+    color: var(--s4t-pref-text);
+    font-size: 13.5px;
+    font-weight: 700;
+    line-height: 1.35;
+}
+#s4t-preferences-dialog legend + * { clear: both; }
+#s4t-preferences-dialog small {
+    display: block;
+    margin: 0;
+    color: var(--s4t-pref-muted);
+    font-size: 12px;
+    font-weight: 400;
+    line-height: 1.45;
+}
+
+/* Widget board: four columns. Font 1 + Sheets 3, Board features 4,
+   Charts 1 + Special 1 + Card listing 2, Card tools 4 and 2 + 2. */
+#s4t-preferences-dialog .s4t-preferences-sheets { grid-column: 2 / -1; }
+#s4t-preferences-dialog .s4t-preferences-groups > :is(.s4t-preferences-board, .s4t-preferences-card-tools) { grid-column: 1 / -1; }
+#s4t-preferences-dialog .s4t-preferences-groups > :is(.s4t-preferences-compact, .s4t-preferences-card-listing) { grid-column: span 2; }
+#s4t-preferences-dialog .s4t-preferences-groups > .s4t-preferences-board,
+#s4t-preferences-dialog .s4t-preferences-card-grid section {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 8px;
+    min-width: 0;
+}
+#s4t-preferences-dialog .s4t-preferences-groups > .s4t-preferences-board legend {
+    grid-column: 1 / -1;
+    padding-bottom: 2px;
+}
+#s4t-preferences-dialog :is(.s4t-preferences-compact, .s4t-preferences-card-grid, .s4t-preferences-listing-grid) {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+    min-width: 0;
+}
+#s4t-preferences-dialog .s4t-preferences-compact { gap: 12px; }
+/* Card tools: thin rules split Topbar from Left and Right container */
+#s4t-preferences-dialog .s4t-preferences-card-grid { gap: 0; }
+#s4t-preferences-dialog .s4t-preferences-card-grid section { align-content: start; }
+#s4t-preferences-dialog .s4t-preferences-card-grid section:first-child {
+    grid-column: 1 / -1;
+    margin-bottom: 12px;
+    padding-bottom: 12px;
+    border-bottom: 1px solid var(--s4t-pref-border);
+}
+#s4t-preferences-dialog .s4t-preferences-card-grid section:nth-child(2) { padding-right: 12px; }
+#s4t-preferences-dialog .s4t-preferences-card-grid section:nth-child(3) {
+    padding-left: 12px;
+    border-left: 1px solid var(--s4t-pref-border);
+}
+#s4t-preferences-dialog .s4t-preferences-card-grid section:not(:first-child) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+#s4t-preferences-dialog .s4t-preferences-card-grid h3 {
+    grid-column: 1 / -1;
+    margin: 0;
+    padding: 0 2px;
+    transition: opacity 0.18s ease;
+    color: var(--s4t-pref-muted);
+    font-size: 12px;
+    font-weight: 600;
+    line-height: 1.35;
+}
+
+/* Setting tile: icon | name | switch. The markup stays input-first for keyboard
+   and screen-reader order; the grid only changes where things appear. */
+#s4t-preferences-dialog label.s4t-preference-label {
+    position: relative;
+    display: grid;
+    grid-template-columns: var(--s4t-pref-icon-size) minmax(0, 1fr) auto;
+    grid-template-areas: "icon title switch";
+    align-items: center;
+    column-gap: 9px;
+    box-sizing: border-box;
+    min-height: 50px;
+    margin: 0;
+    padding: 6px 10px;
+    border: 1px solid transparent;
+    border-radius: 12px;
+    background: var(--s4t-pref-tile-on);
+    font-weight: 400;
+    cursor: pointer;
+    transition: transform 0.18s cubic-bezier(0.16, 1, 0.3, 1), background-color 0.18s ease, border-color 0.18s ease, opacity 0.18s ease;
+}
+#s4t-preferences-dialog label.s4t-preference-label:not(.is-enabled) {
+    border-color: var(--s4t-pref-border);
+    background: transparent;
+}
+#s4t-preferences-dialog label.s4t-preference-label:not(.is-enabled) .s4t-preference-title { color: var(--s4t-pref-muted); }
+#s4t-preferences-dialog .s4t-preferences-compact fieldset { display: flex; flex-direction: column; }
+#s4t-preferences-dialog .s4t-preferences-compact label.s4t-preference-label { flex: 1 0 auto; }
+#s4t-preferences-dialog label.s4t-preference-label:hover { border-color: var(--s4t-pref-accent); }
+#s4t-preferences-dialog label.s4t-preference-label:active { transform: scale(0.97); }
+#s4t-preferences-dialog label.s4t-preference-label > span,
+#s4t-preferences-dialog .s4t-preference-heading { display: contents; }
+#s4t-preferences-dialog .s4t-preference-title {
+    grid-area: title;
+    color: var(--s4t-pref-text);
+    font-size: 13px;
+    font-weight: 600;
+    line-height: 1.3;
+}
+/* Descriptions: read by screen readers and the filter, shown in the tooltip */
+#s4t-preferences-dialog :is(label.s4t-preference-label, .s4t-pref-font-meta) small,
+#s4t-preferences-dialog .s4t-preferences-sheets-status:not([style*="none"]) + small {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+}
+#s4t-preferences-dialog .s4t-preference-icon {
+    display: inline-flex;
+    grid-area: icon;
+    align-items: center;
+    justify-content: center;
+    width: var(--s4t-pref-icon-size);
+    height: var(--s4t-pref-icon-size);
+    border-radius: 8px;
+    background: var(--s4t-pref-icon-off);
+    color: var(--s4t-pref-muted);
+    transition: background-color 0.18s ease, color 0.18s ease;
+}
+#s4t-preferences-dialog label.is-enabled .s4t-preference-icon {
+    background: var(--s4t-pref-icon-on);
+    color: var(--s4t-pref-text);
+}
+#s4t-preferences-dialog .s4t-preference-icon svg { display: block; width: calc(var(--s4t-pref-icon-size) * 0.58); height: calc(var(--s4t-pref-icon-size) * 0.58); }
+#s4t-preferences-dialog .s4t-preference-icon .fi-tr-registration-paper { display: inline-flex; }
+#s4t-preferences-dialog .s4t-preference-icon .fi-tr-registration-paper svg { width: calc(var(--s4t-pref-icon-size) * 0.5); height: calc(var(--s4t-pref-icon-size) * 0.5); }
+
+/* Shared tooltip. It sits outside the dialog so scrolling areas never clip it. */
+#s4t-preferences-overlay .s4t-pref-tip {
+    position: absolute;
+    z-index: 2;
+    box-sizing: border-box;
+    width: max-content;
+    max-width: min(236px, calc(100vw - 16px));
+    padding: 9px 13px;
+    border-radius: 12px;
+    background: var(--s4t-pref-tip-bg);
+    color: var(--s4t-pref-tip-text);
+    box-shadow: 0 8px 24px rgba(9, 30, 66, 0.28);
+    font: 500 12.5px/1.45 var(--s4t-font-family, system-ui, sans-serif);
+    text-align: center;
+    text-wrap: pretty;
+    pointer-events: none;
+    opacity: 0;
+    transform: translateY(6px) scale(0.94);
+    transform-origin: var(--s4t-pref-tip-arrow, 50%) 100%;
+    transition: opacity 0.14s ease, transform 0.22s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+#s4t-preferences-overlay .s4t-pref-tip.is-visible {
+    opacity: 1;
+    transform: none;
+    transition: opacity 0.14s ease, transform 0.22s cubic-bezier(0.34, 1.56, 0.64, 1), left 0.24s cubic-bezier(0.16, 1, 0.3, 1), top 0.24s cubic-bezier(0.16, 1, 0.3, 1);
+}
+#s4t-preferences-overlay .s4t-pref-tip::after {
+    content: "";
+    position: absolute;
+    bottom: -4px;
+    left: var(--s4t-pref-tip-arrow, 50%);
+    width: 11px;
+    height: 11px;
+    border-radius: 0 0 3px 0;
+    background: inherit;
+    transform: translateX(-50%) rotate(45deg);
+}
+#s4t-preferences-overlay .s4t-pref-tip.is-below { transform-origin: var(--s4t-pref-tip-arrow, 50%) 0; }
+#s4t-preferences-overlay .s4t-pref-tip.is-below::after { top: -4px; bottom: auto; border-radius: 3px 0 0 0; }
+
+/* Switch, drawn on the native checkbox */
+#s4t-preferences-dialog input[type="checkbox"] {
+    appearance: none;
+    -webkit-appearance: none;
+    position: relative;
+    grid-area: switch;
+    box-sizing: border-box;
+    width: 36px;
+    min-width: 36px;
+    height: 20px;
+    min-height: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    border-radius: 999px;
+    background: var(--s4t-pref-switch-off);
+    box-shadow: none;
+    cursor: pointer;
+    transition: background-color 0.18s ease;
+}
+#s4t-preferences-dialog input[type="checkbox"]::before {
+    content: "";
+    position: absolute;
+    top: 2px;
+    left: 2px;
+    width: 16px;
+    height: 16px;
+    border-radius: 50%;
+    background: var(--s4t-pref-switch-knob);
+    box-shadow: 0 1px 3px rgba(9, 30, 66, 0.28);
+    transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+#s4t-preferences-dialog input[type="checkbox"]:checked { background: var(--s4t-pref-accent); }
+#s4t-preferences-dialog input[type="checkbox"]:checked::before { transform: translateX(16px); }
+#s4t-preferences-dialog input[type="checkbox"]:active::before { transform: scale(0.92); }
+#s4t-preferences-dialog input[type="checkbox"]:checked:active::before { transform: translateX(16px) scale(0.92); }
+
+/* Font widget: large sample beside the name, picker below */
+#s4t-preferences-dialog :is(.s4t-preferences-font, .s4t-preferences-sheets) { display: flex; flex-direction: column; }
+#s4t-preferences-dialog .s4t-preferences-font label {
+    position: relative;
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    justify-content: space-between;
+    margin: 0;
+    padding: 0 2px;
+    font-weight: 400;
+    cursor: pointer;
+}
+#s4t-preferences-dialog .s4t-pref-font-meta {
+    display: flex;
+    align-items: center;
+    height: 34px;
+}
+#s4t-preferences-dialog .s4t-pref-font-title {
+    color: var(--s4t-pref-text);
+    font-size: 13px;
+    font-weight: 600;
+}
+#s4t-preferences-dialog .s4t-pref-font-controls { display: block; }
+#s4t-preferences-dialog .s4t-pref-font-preview {
+    position: absolute;
+    top: 0;
+    right: 4px;
+    color: var(--s4t-pref-accent);
+    font-size: 28px;
+    font-weight: 600;
+    line-height: 34px;
+}
+#s4t-preferences-dialog .s4t-preferences-font select {
+    appearance: none;
+    -webkit-appearance: none;
+    box-sizing: border-box;
+    width: 100%;
+    min-width: 0;
+    height: 36px;
+    min-height: 0;
+    margin: 0;
+    padding: 0 34px 0 12px;
+    border: 1px solid var(--s4t-pref-border);
+    border-radius: 10px;
+    background: var(--s4t-pref-input-bg) var(--s4t-pref-chevron) no-repeat right 11px center / 12px 12px;
+    box-shadow: none;
+    color: var(--s4t-pref-text);
+    font: inherit;
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: border-color 0.16s ease, box-shadow 0.16s ease;
+}
+#s4t-preferences-dialog .s4t-preferences-font select:hover { border-color: var(--s4t-pref-muted); }
+#s4t-preferences-dialog .s4t-preferences-font select:focus {
+    outline: none;
+    border-color: var(--s4t-pref-accent);
+    box-shadow: 0 0 0 3px var(--s4t-pref-accent-border);
+}
+#s4t-preferences-dialog .s4t-preferences-font select option {
+    background-color: var(--s4t-pref-card);
+    color: var(--s4t-pref-text);
+}
+
+/* Google Sheets integration */
+#s4t-preferences-dialog .s4t-preferences-sheets-label {
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    justify-content: space-between;
+    gap: 10px;
+    margin: 0;
+    padding: 0 2px;
+    font-weight: 400;
+    cursor: default;
+}
+#s4t-preferences-dialog .s4t-pref-sheets-header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+}
+#s4t-preferences-dialog .s4t-preferences-sheets-title {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    color: var(--s4t-pref-text);
+    font-size: 13px;
+    font-weight: 600;
+}
+#s4t-preferences-dialog .s4t-pref-sheets-icon {
+    display: inline-flex;
+    flex-shrink: 0;
+    align-items: center;
+    justify-content: center;
+    width: var(--s4t-pref-icon-size);
+    height: var(--s4t-pref-icon-size);
+    border-radius: 8px;
+    background: var(--s4t-pref-sheets-soft);
+    color: var(--s4t-pref-sheets);
+}
+#s4t-preferences-dialog .s4t-pref-sheets-icon svg { width: calc(var(--s4t-pref-icon-size) * 0.58); height: calc(var(--s4t-pref-icon-size) * 0.58); }
+#s4t-preferences-dialog .s4t-pref-sheets-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 3px 10px;
+    border-radius: 999px;
+    background: var(--s4t-pref-subtle);
+    color: var(--s4t-pref-muted);
+    font-size: 12px;
+    font-weight: 600;
+    line-height: 1.3;
+}
+#s4t-preferences-dialog .s4t-pref-sheets-badge::before {
+    content: "";
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: currentColor;
+}
+#s4t-preferences-dialog .s4t-pref-sheets-badge.is-verified { background: var(--s4t-pref-sheets-soft); color: var(--s4t-pref-sheets); }
+#s4t-preferences-dialog .s4t-pref-sheets-badge.is-pending { background: var(--s4t-pref-warn-soft); color: var(--s4t-pref-warn); }
+#s4t-preferences-dialog .s4t-pref-sheets-badge.is-error { background: var(--s4t-pref-danger-soft); color: var(--s4t-pref-danger); }
+:is([data-color-mode="dark"], [data-theme="dark"], .theme-dark, .dark-theme) #s4t-preferences-dialog :is(.s4t-pref-sheets-icon, .s4t-pref-sheets-badge.is-verified) { color: #4bce97; }
+#s4t-preferences-dialog .s4t-preferences-sheets-row { display: flex; align-items: center; gap: 8px; }
+#s4t-preferences-dialog .s4t-preferences-sheets-input {
+    flex: 1 1 auto;
+    box-sizing: border-box;
+    width: auto;
+    min-width: 0;
+    height: 36px;
+    min-height: 0;
+    margin: 0;
+    padding: 0 12px;
+    border: 1px solid var(--s4t-pref-border);
+    border-radius: 10px;
+    background: var(--s4t-pref-input-bg);
+    box-shadow: none;
+    color: var(--s4t-pref-text);
+    font: inherit;
+    font-size: 13px;
+    font-weight: 400;
+    transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+#s4t-preferences-dialog .s4t-preferences-sheets-input::placeholder { color: var(--s4t-pref-muted); opacity: 1; }
+#s4t-preferences-dialog .s4t-preferences-sheets-input:hover { border-color: var(--s4t-pref-muted); }
+#s4t-preferences-dialog .s4t-preferences-sheets-input:focus {
+    outline: none;
+    border-color: var(--s4t-pref-accent);
+    box-shadow: 0 0 0 3px var(--s4t-pref-accent-border);
+}
+#s4t-preferences-dialog .s4t-preferences-sheets-btn {
+    flex: 0 0 auto;
+    height: 36px;
+    padding: 0 16px;
+    border-color: transparent;
+    border-radius: 10px;
+    background: var(--s4t-pref-sheets);
+    color: #ffffff;
+    font-weight: 600;
+}
+#s4t-preferences-dialog .s4t-preferences-sheets-btn:hover:not(:disabled) { background: color-mix(in srgb, var(--s4t-pref-sheets) 88%, #000000); }
+#s4t-preferences-dialog .s4t-preferences-sheets-btn:disabled:not(.is-busy) {
+    background: var(--s4t-pref-subtle);
+    color: var(--s4t-pref-muted);
+    cursor: not-allowed;
+}
+#s4t-preferences-dialog .s4t-preferences-sheets-btn.is-busy { cursor: progress; }
+#s4t-preferences-dialog .s4t-preferences-sheets-spinner {
+    display: none !important;
+    box-sizing: border-box;
+    width: 13px;
+    height: 13px;
+    border: 2px solid rgba(255, 255, 255, 0.4);
+    border-top-color: #ffffff;
+    border-radius: 50%;
+    animation: s4t-sheets-spin 0.75s linear infinite;
+}
+#s4t-preferences-dialog .s4t-preferences-sheets-btn.is-busy .s4t-preferences-sheets-spinner { display: inline-block !important; }
+
+/* Inline result. The leading emoji span is redrawn as a line icon in the text colour. */
+#s4t-preferences-dialog .s4t-preferences-sheets-status {
+    --s4t-pref-status-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='9'/%3E%3Cpath d='M12 11v5M12 8h.01'/%3E%3C/svg%3E");
+    display: none;
+    align-items: flex-start;
+    gap: 8px;
+    padding: 6px 12px;
+    border-radius: 10px;
+    background: var(--s4t-pref-subtle);
+    color: var(--s4t-pref-muted);
+    font-size: 12.5px;
+    line-height: 1.45;
+    overflow-wrap: anywhere;
+    animation: s4t-pref-status-pop 0.2s ease-out;
+}
+#s4t-preferences-dialog .s4t-preferences-sheets-status > span:first-child {
+    flex: 0 0 16px;
+    height: 16px;
+    margin-top: 1px;
+    overflow: hidden;
+    background: currentColor;
+    font-size: 0;
+    -webkit-mask: var(--s4t-pref-status-icon) center / contain no-repeat;
+    mask: var(--s4t-pref-status-icon) center / contain no-repeat;
+}
+#s4t-preferences-dialog .s4t-pref-status-success {
+    --s4t-pref-status-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='9'/%3E%3Cpath d='m8 12 3 3 5-6'/%3E%3C/svg%3E");
+    background: var(--s4t-pref-sheets-soft);
+    color: #166534;
+}
+:is([data-color-mode="dark"], [data-theme="dark"], .theme-dark, .dark-theme) #s4t-preferences-dialog .s4t-pref-status-success { color: #baf3db; }
+#s4t-preferences-dialog .s4t-pref-status-error {
+    --s4t-pref-status-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='9'/%3E%3Cpath d='M12 7v6M12 16h.01'/%3E%3C/svg%3E");
+    background: var(--s4t-pref-danger-soft);
+    color: var(--s4t-pref-danger);
+}
+#s4t-preferences-dialog .s4t-pref-status-loading {
+    --s4t-pref-status-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='9'/%3E%3Cpath d='M12 7v5l3 2'/%3E%3C/svg%3E");
+    background: var(--s4t-pref-accent-soft);
+    color: var(--s4t-pref-accent);
+}
+
+/* No filter matches: the message takes the place of the list */
+#s4t-preferences-dialog .s4t-preferences-groups:has(+ .s4t-pref-empty:not([hidden])) { display: none; }
+#s4t-preferences-dialog .s4t-pref-empty:not([hidden]) {
+    display: grid;
+    flex: 1 1 auto;
+    place-content: center;
+    padding: 28px 20px;
+    color: var(--s4t-pref-muted);
+    font-size: 14px;
+    text-align: center;
+}
+
+/* Footer */
+#s4t-preferences-dialog footer {
+    display: flex;
+    flex-shrink: 0;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 10px 20px;
+    border-top: 1px solid var(--s4t-pref-border);
+    background: var(--s4t-pref-card);
+}
+#s4t-preferences-dialog footer [role=status] {
+    min-width: 0;
+    color: var(--s4t-pref-accent);
+    font-size: 13px;
+    font-weight: 500;
+    transition: opacity 0.25s ease, transform 0.25s ease;
+}
+#s4t-preferences-dialog footer :is([role=status], .s4t-pref-hint) { flex: 1 1 auto; min-width: 0; }
+#s4t-preferences-dialog .s4t-pref-hint { color: var(--s4t-pref-muted); font-size: 12.5px; }
+/* The hint and the save message share one place */
+#s4t-preferences-dialog footer [role=status]:empty,
+#s4t-preferences-dialog footer [role=status]:not(:empty) + .s4t-pref-hint { display: none; }
+#s4t-preferences-dialog footer [role=status].is-error { color: var(--s4t-pref-danger); }
+#s4t-preferences-dialog footer [role=status].is-pop { animation: s4t-pref-status-pop 0.22s ease-out; }
+#s4t-preferences-dialog footer [role=status].is-hiding {
+    opacity: 0;
+    transform: translateY(2px);
+}
+#s4t-preferences-dialog #s4t-preferences-rules {
+    border-color: transparent;
+    background: var(--s4t-pref-accent-soft);
+    color: var(--s4t-pref-accent);
+    text-decoration: none;
+}
+#s4t-preferences-dialog #s4t-preferences-rules:hover { border-color: var(--s4t-pref-accent); }
+#s4t-preferences-dialog .s4t-pref-reset-btn { color: var(--s4t-pref-muted); }
+#s4t-preferences-dialog .s4t-pref-reset-btn:hover {
+    border-color: var(--s4t-pref-danger-border);
+    background: var(--s4t-pref-danger-soft);
+    color: var(--s4t-pref-danger);
+}
+
+/* Icon motion
+   Open:  tile icons pop in one after another.
+   Hover: each icon plays a short movement that hints at what it does.
+   Click: handled by playIcon() in feature-preferences.js.
+   The header gear turns all the time and pauses while hovered. */
+#s4t-preferences-dialog .s4t-pref-brand-icon svg { animation: s4t-pref-spin 7s linear infinite; }
+#s4t-preferences-dialog .s4t-pref-brand-icon:hover svg { animation-play-state: paused; }
+
+#s4t-preferences-dialog :is(.s4t-preference-icon, .s4t-pref-sheets-icon) {
+    animation: s4t-pref-icon-in 0.45s cubic-bezier(0.34, 1.56, 0.64, 1) calc(var(--s4t-pref-delay, 0ms) + var(--s4t-pref-icon-delay, 80ms)) both;
+}
+#s4t-preferences-dialog label.s4t-preference-label:nth-child(3) { --s4t-pref-icon-delay: 130ms; }
+#s4t-preferences-dialog label.s4t-preference-label:nth-child(4) { --s4t-pref-icon-delay: 180ms; }
+#s4t-preferences-dialog label.s4t-preference-label:nth-child(5) { --s4t-pref-icon-delay: 230ms; }
+
+#s4t-preferences-dialog label.s4t-preference-label:hover .s4t-preference-icon svg { animation: var(--s4t-pref-motion, s4t-pref-pop) 0.65s ease-in-out; }
+#s4t-preferences-dialog .s4t-preferences-sheets-label:hover .s4t-pref-sheets-icon svg,
+#s4t-preferences-dialog .s4t-preferences-font label:hover .s4t-pref-font-preview { animation: s4t-pref-pop 0.65s ease-in-out; }
+#s4t-preferences-dialog input:is([data-feature-preference="cardsList"], [data-feature-preference="commentCopy"]) ~ span { --s4t-pref-motion: s4t-pref-tilt; }
+#s4t-preferences-dialog input:is([data-feature-preference="eow"], [data-feature-preference="cardPeek"]) ~ span { --s4t-pref-motion: s4t-pref-flip; }
+#s4t-preferences-dialog input[data-feature-preference="titlePoints"] ~ span { --s4t-pref-motion: s4t-pref-stretch; }
+#s4t-preferences-dialog input[data-feature-preference="hideNativeFilter"] ~ span { --s4t-pref-motion: s4t-pref-shake; }
+#s4t-preferences-dialog input[data-feature-preference="commentSearch"] ~ span { --s4t-pref-motion: s4t-pref-look; }
+#s4t-preferences-dialog input[data-feature-preference="cardShare"] ~ span { --s4t-pref-motion: s4t-pref-lift; }
+#s4t-preferences-dialog input[data-feature-preference="reviewMode"] ~ span { --s4t-pref-motion: s4t-pref-slide; }
+#s4t-preferences-dialog input[data-feature-preference="laserPointer"] ~ span { --s4t-pref-motion: s4t-pref-draw; }
+#s4t-preferences-dialog input[data-feature-preference="commentScroll"] ~ span { --s4t-pref-motion: s4t-pref-scroll; }
+/* These three move a part of the icon instead of the whole */
+#s4t-preferences-dialog input:is([data-feature-preference="attention"], [data-feature-preference="charts"], [data-feature-preference="cardCopy"]) ~ span { --s4t-pref-motion: none; }
+#s4t-preferences-dialog label:hover input[data-feature-preference="attention"] ~ span circle { animation: s4t-pref-knob-right 0.75s ease-in-out; }
+#s4t-preferences-dialog label:hover input[data-feature-preference="attention"] ~ span circle:nth-of-type(2) { animation-name: s4t-pref-knob-left; }
+#s4t-preferences-dialog label:hover input[data-feature-preference="charts"] ~ span path:last-child { animation: s4t-pref-slice 0.75s ease-in-out; }
+#s4t-preferences-dialog label:hover input[data-feature-preference="cardCopy"] ~ span rect { animation: s4t-pref-slice-in 0.75s ease-in-out; }
+
+#s4t-preferences-dialog .s4t-pref-search-wrap:is(:hover, :focus-within) svg { flex-shrink: 0; animation: s4t-pref-look 0.65s ease-in-out; }
+#s4t-preferences-dialog .s4t-pref-close-btn:hover:not(:active) { transform: rotate(90deg); }
+#s4t-preferences-dialog .s4t-pref-reset-btn:hover svg { animation: s4t-pref-spin 0.7s cubic-bezier(0.34, 1.2, 0.64, 1) reverse; }
+#s4t-preferences-dialog #s4t-preferences-rules:hover svg { animation: s4t-pref-twinkle 0.8s ease-in-out; }
+
+@keyframes s4t-pref-spin { to { transform: rotate(360deg); } }
+@keyframes s4t-pref-icon-in {
+    from { opacity: 0; transform: scale(0.3) rotate(-40deg); }
+    to { opacity: 1; transform: none; }
+}
+@keyframes s4t-pref-pop { 35% { transform: scale(0.78); } 70% { transform: scale(1.22); } }
+@keyframes s4t-pref-tilt { 25% { transform: rotate(-16deg); } 50% { transform: rotate(13deg); } 75% { transform: rotate(-7deg); } }
+@keyframes s4t-pref-flip { from { transform: perspective(90px) rotateY(0); } to { transform: perspective(90px) rotateY(360deg); } }
+@keyframes s4t-pref-stretch { 35% { transform: scaleX(0.68); } 70% { transform: scaleX(1.2); } }
+@keyframes s4t-pref-shake { 20%, 60% { transform: translateX(-2.5px); } 40%, 80% { transform: translateX(2.5px); } }
+@keyframes s4t-pref-look { 25% { transform: translate(-2px, -2px); } 50% { transform: translate(2px, -2px); } 75% { transform: translate(1px, 2px); } }
+@keyframes s4t-pref-lift { 40% { transform: translateY(-4px); } 70% { transform: translateY(1px); } }
+@keyframes s4t-pref-slide { 35% { transform: translateX(-3px); } 70% { transform: translateX(3px); } }
+@keyframes s4t-pref-draw { 25% { transform: translate(-2px, 1px) rotate(-10deg); } 50% { transform: translate(2px, -1px) rotate(8deg); } 75% { transform: translate(-1px, 1px) rotate(-5deg); } }
+@keyframes s4t-pref-scroll { 30% { transform: translateY(-4px); } 70% { transform: translateY(4px); } }
+@keyframes s4t-pref-knob-right { 50% { transform: translateX(7px); } }
+@keyframes s4t-pref-knob-left { 50% { transform: translateX(-8px); } }
+@keyframes s4t-pref-slice { 50% { transform: translate(2.5px, -2.5px); } }
+@keyframes s4t-pref-slice-in { 50% { transform: translate(-4px, -4px); } }
+@keyframes s4t-pref-twinkle { 30% { opacity: 0.5; transform: scale(0.6) rotate(-45deg); } 65% { opacity: 1; transform: scale(1.35) rotate(20deg); } }
+
+@keyframes s4t-pref-overlay-in {
+    from { opacity: 0; }
+    to { opacity: 1; }
+}
+@keyframes s4t-pref-dialog-in {
+    from { opacity: 0; transform: translateY(10px) scale(0.975); }
+    to { opacity: 1; transform: translateY(0) scale(1); }
+}
+@keyframes s4t-pref-card-in {
+    from { opacity: 0; transform: translateY(8px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+@keyframes s4t-pref-badge-pop {
+    0% { transform: scale(1); }
+    50% { transform: scale(1.07); }
+    100% { transform: scale(1); }
+}
+@keyframes s4t-pref-status-pop {
+    0% { opacity: 0.45; transform: translateY(2px); }
+    100% { opacity: 1; transform: translateY(0); }
+}
+
+@media (max-width: 860px) {
+    #s4t-preferences-overlay { padding: 12px; }
+    #s4t-preferences-dialog { height: 94vh; }
+    #s4t-preferences-dialog .s4t-preferences-groups { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    #s4t-preferences-dialog .s4t-preferences-groups > :is(.s4t-preferences-font, .s4t-preferences-sheets) { grid-column: 1 / -1; }
+    #s4t-preferences-dialog .s4t-preferences-groups > .s4t-preferences-board,
+    #s4t-preferences-dialog .s4t-preferences-card-grid section:first-child { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    #s4t-preferences-dialog .s4t-preferences-card-grid section { grid-column: 1 / -1; }
+    #s4t-preferences-dialog .s4t-preferences-card-grid section:nth-child(2) {
+        margin-bottom: 12px;
+        padding: 0 0 12px;
+        border-bottom: 1px solid var(--s4t-pref-border);
+    }
+    #s4t-preferences-dialog .s4t-preferences-card-grid section:nth-child(3) { padding-left: 0; border-left: 0; }
+}
+@media (max-width: 560px) {
+    #s4t-preferences-dialog header { flex-wrap: wrap; padding-left: 12px; }
+    #s4t-preferences-dialog .s4t-pref-search-wrap { flex: 1 0 calc(100% - 2px); order: 1; }
+    #s4t-preferences-dialog .s4t-preferences-groups { padding: 12px 2px 12px 12px; }
+    #s4t-preferences-dialog .s4t-preferences-sheets-row { flex-wrap: wrap; }
+    #s4t-preferences-dialog .s4t-preferences-sheets-input { flex-basis: 200px; }
+    #s4t-preferences-dialog footer { flex-wrap: wrap; justify-content: flex-end; padding-inline: 12px; }
+    #s4t-preferences-dialog footer :is([role=status], .s4t-pref-hint) { flex-basis: 100%; }
+}
+@media (max-width: 440px) {
+    #s4t-preferences-dialog .s4t-preferences-groups > .s4t-preferences-board,
+    #s4t-preferences-dialog .s4t-preferences-card-grid section:is(:first-child, :not(:first-child)),
+    #s4t-preferences-dialog :is(.s4t-preferences-compact, .s4t-preferences-listing-grid) { grid-template-columns: minmax(0, 1fr); }
+}
+@media (prefers-reduced-motion: reduce) {
+    #s4t-preferences-overlay,
+    #s4t-preferences-dialog,
+    #s4t-preferences-dialog fieldset,
+    #s4t-preferences-dialog :is(header, footer, .s4t-preferences-groups) :is(svg, svg *, .s4t-preference-icon, .s4t-pref-sheets-icon, .s4t-pref-font-preview),
+    #s4t-preferences-dialog .s4t-pref-count.is-pulse,
+    #s4t-preferences-dialog .s4t-preferences-sheets-status,
+    #s4t-preferences-dialog footer [role=status].is-pop { animation: none !important; }
+    #s4t-preferences-dialog .s4t-pref-close-btn:hover:not(:active) { transform: none; }
+    #s4t-preferences-dialog :is(button, label, input, select, .s4t-preference-icon),
+    #s4t-preferences-dialog input[type="checkbox"]::before,
+    #s4t-preferences-overlay .s4t-pref-tip { transition: none !important; }
+}
 
 /* One stable native scroll surface; keep wheel/touch scrolling inside the popup. */
 #s4t-members-modal .s4t-members-list {
@@ -3153,25 +4048,10 @@ textarea[data-testid="card-name-input"],
     .s4t-comment-navigator,.s4t-comment-navigator button,.s4t-checklist-action,.s4t-card-toast { animation:none!important; transition:none!important; }
 }
 
-#s4t-preferences-dialog header { justify-content:flex-start; flex-wrap:wrap; }
-#s4t-preferences-dialog header [aria-label="Close settings"] { margin-left:auto; }
-#s4t-preferences-dialog #s4t-preferences-rules { margin:0; font-size:12px; color:var(--ds-text-selected,#0055cc); background:var(--ds-background-selected,#e9f2ff); }
-#s4t-preferences-dialog .s4t-preferences-compact { display:grid; gap:12px; align-content:start; min-width:0; }
-#s4t-preferences-dialog .s4t-preferences-card-tools { grid-column:1/-1; }
-#s4t-preferences-dialog .s4t-preferences-card-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:18px; }
-#s4t-preferences-dialog .s4t-preferences-card-grid section { min-width:0; }
-#s4t-preferences-dialog .s4t-preferences-card-grid h3 { margin:0 0 6px; font-size:13px; color:var(--ds-text-subtle,#626f86); }
-#s4t-preferences-dialog .s4t-preferences-card-listing { grid-column:1/-1; }
-#s4t-preferences-dialog .s4t-preferences-listing-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:18px; }
-@media(max-width:650px) {
-    #s4t-preferences-dialog .s4t-preferences-card-grid,
-    #s4t-preferences-dialog .s4t-preferences-listing-grid { grid-template-columns:1fr; gap:12px; }
-}
-
-
-/* Zero-size float does not reserve text width or alter native comment styles. */
-.s4t-comment-copy-dock { float:right; position:relative; display:block; width:0; height:0; min-width:0; min-height:0; margin:0; padding:0; border:0; overflow:visible; pointer-events:none; }
-.s4t-comment-copy-dock > .s4t-card-copy-comment { position:absolute; margin:0; z-index:2; pointer-events:auto; }
+/* Out-of-flow anchor never alters native comment spacing, flex/grid gaps, or float layout. */
+.s4t-comment-copy-host { position:relative; }
+.s4t-comment-copy-dock { position:absolute; top:0; right:0; display:block; width:0; height:0; min-width:0; min-height:0; margin:0; padding:0; border:0; overflow:visible; pointer-events:none; }
+.s4t-comment-copy-dock > .s4t-card-copy-comment { position:absolute; top:4px; right:0; left:auto; margin:0; z-index:5; }
 
 /* The whole comment search control is one surface, including focused input. */
 .s4t-comment-navigator input[type="search"],
@@ -3190,8 +4070,8 @@ textarea[data-testid="card-name-input"],
 
 .s4t-native-list-count { display:none!important; }
 
-/* Reveal only the hovered comment's compact copy control. */
-.s4t-card-copy.s4t-card-copy-comment { width:24px; height:24px; min-width:24px; flex-basis:24px; padding:4px; border-radius:6px; opacity:0; pointer-events:none; transition:opacity .15s ease,background-color .15s ease,color .15s ease; }
+/* Reveal only the hovered comment's compact copy control without hover flicker. */
+.s4t-card-copy.s4t-card-copy-comment { width:24px; height:24px; min-width:24px; flex-basis:24px; padding:4px; border-radius:6px; opacity:0; pointer-events:none; transform:none; transition:opacity .15s ease,background-color .15s ease,color .15s ease,border-color .15s ease,box-shadow .15s ease; }
 .s4t-card-copy.s4t-card-copy-comment svg { width:14px; height:14px; }
 [data-s4t-comment-copy-source]:hover .s4t-card-copy.s4t-card-copy-comment { opacity:.9; pointer-events:auto; }
 [data-s4t-comment-copy-source] .s4t-card-copy.s4t-card-copy-comment:hover,
@@ -3611,10 +4491,6 @@ textarea[data-testid="card-name-input"],
 /* Font preference applies only to Sprint Helper UI, never native card content. */
 :is(#s4t-modal-overlay, #s4t-attention-panel, #s4t-cards-overlay, #s4t-eow-overlay, #s4t-preferences-overlay, #s4t-workflow-rules, #s4t-workflow-launch, #s4t-icon-tooltip, #s4t-attention-notice, #s4t-board-tools, .s4t-card-peek-popover, .s4t-comment-search-slot, .s4t-card-toast, .s4t-metric-toast, .s4t-checklist-actions, .s4t-card-copy, .badge-points, .list-total, #s4t-export-overlay),
 :is(#s4t-modal-overlay, #s4t-attention-panel, #s4t-cards-overlay, #s4t-eow-overlay, #s4t-preferences-overlay, #s4t-workflow-rules, #s4t-workflow-launch, #s4t-icon-tooltip, #s4t-attention-notice, #s4t-board-tools, .s4t-card-peek-popover, .s4t-comment-search-slot, .s4t-card-toast, .s4t-metric-toast, .s4t-checklist-actions, .s4t-card-copy, .badge-points, .list-total, #s4t-export-overlay) :where(button,input,select,textarea,h1,h2,h3,h4,p,span,div,label,a,li,table,th,td,legend,small,strong,b,option):not(pre *,code *) { font-family:var(--s4t-font-family, system-ui, sans-serif) !important; }
-#s4t-preferences-dialog .s4t-preferences-font { grid-column:1 / -1; }
-#s4t-preferences-dialog .s4t-preferences-font label { align-items:center; justify-content:space-between; }
-#s4t-preferences-dialog .s4t-preferences-font select { font:inherit; padding:6px 10px; border:1px solid var(--ds-border,#dcdfe4); border-radius:7px; color:inherit; background:var(--ds-background-input,#fff); max-width:65%; }
-
 /* Stable member metrics across fonts and narrower windows. */
 #s4t-members-modal .s4t-member-pills { align-items:stretch !important; }
 #s4t-members-modal .s4t-point-value,
@@ -3637,42 +4513,6 @@ textarea[data-testid="card-name-input"],
 
 /* Keep a real scrollable end gutter for the Share hover/copy animation. */
 .s4t-card-header-search::after { content:""; display:block; flex:0 0 4px; width:4px; height:1px; pointer-events:none; }
-
-/* Google Sheets Webhook Integration Styles */
-#s4t-preferences-dialog .s4t-preferences-sheets {
-    grid-column: 1 / -1;
-    margin: 0;
-    border: 1px solid var(--ds-border, #dcdfe4);
-    border-radius: 10px;
-    padding: 12px 14px;
-}
-#s4t-preferences-dialog .s4t-preferences-sheets legend { font-weight: 650; padding: 0 5px; }
-#s4t-preferences-dialog .s4t-preferences-sheets-label { display: flex; flex-direction: column; gap: 8px; padding: 2px 0 0; cursor: default; }
-#s4t-preferences-dialog .s4t-preferences-sheets-title { font-weight: 600; font-size: 13px; color: inherit; }
-#s4t-preferences-dialog .s4t-preferences-sheets-row { display: flex; align-items: center; gap: 10px; width: 100%; }
-#s4t-preferences-dialog .s4t-preferences-sheets-input {
-    flex: 1 1 auto; font: inherit; font-size: 13px; padding: 8px 12px; border: 1px solid var(--ds-border, #dcdfe4);
-    border-radius: 7px; background: var(--ds-background-input, #fff); color: inherit; box-sizing: border-box; margin: 0; width: auto;
-}
-#s4t-preferences-dialog .s4t-preferences-sheets-input:focus { outline: 2px solid var(--ds-border-focused, #388bff); }
-#s4t-preferences-dialog .s4t-preferences-sheets-btn {
-    flex: 0 0 auto; display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 8px 16px;
-    font-weight: 600; font-size: 13px; border-radius: 7px; border: 1px solid #0b8043; background: #0f9d58; color: #ffffff;
-    cursor: pointer; transition: background 0.15s ease, opacity 0.15s ease;
-}
-#s4t-preferences-dialog .s4t-preferences-sheets-btn:hover:not(:disabled) { background: #0b8043; }
-#s4t-preferences-dialog .s4t-preferences-sheets-btn:disabled { opacity: 0.6; cursor: not-allowed; }
-#s4t-preferences-dialog .s4t-preferences-sheets-spinner {
-    display: none !important; width: 12px; height: 12px; border: 2px solid rgba(255, 255, 255, 0.4);
-    border-top-color: #ffffff; border-radius: 50%; animation: s4t-sheets-spin 0.75s linear infinite;
-}
-#s4t-preferences-dialog .s4t-preferences-sheets-btn.is-busy .s4t-preferences-sheets-spinner { display: inline-block !important; }
-#s4t-preferences-dialog .s4t-preferences-sheets-status { font-size: 12px; line-height: 1.4; border-radius: 6px; display: none; }
-#s4t-preferences-dialog .s4t-pref-status-success { display: flex; align-items: center; gap: 6px; color: #166534; background: #f0fdf4; border: 1px solid #bbf7d0; padding: 6px 10px; border-radius: 6px; }
-#s4t-preferences-dialog .s4t-pref-status-error { display: flex; align-items: flex-start; gap: 6px; color: #991b1b; background: #fef2f2; border: 1px solid #fecaca; padding: 6px 10px; border-radius: 6px; }
-#s4t-preferences-dialog .s4t-pref-status-loading { display: flex; align-items: center; gap: 6px; color: #1e40af; background: #eff6ff; border: 1px solid #bfdbfe; padding: 6px 10px; border-radius: 6px; }
-#s4t-preferences-dialog .s4t-pref-status-neutral { display: flex; align-items: center; gap: 6px; color: var(--ds-text-subtle, #626f86); background: var(--ds-background-neutral, #f4f5f7); border: 1px solid var(--ds-border, #dcdfe4); padding: 6px 10px; border-radius: 6px; }
-#s4t-preferences-dialog .s4t-preferences-sheets small { font-size: 11px; color: var(--ds-text-subtle, #626f86); }
 
 #s4t-sheets-overlay {
     position: fixed !important;

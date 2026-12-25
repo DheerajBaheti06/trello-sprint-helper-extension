@@ -21,8 +21,11 @@ document.addEventListener('s4t-card-success',function(event){s4tCardToast(event.
 (function () {
     var card, titleButton, descriptionButton, shareButton, timer;
     var commentButtons=new Map(), positionFrame;
-    function schedulePosition(){if(!positionFrame)positionFrame=requestAnimationFrame(function(){positionFrame=null;positionComments();position();});}
-    var commentResize=typeof ResizeObserver!=='undefined'?new ResizeObserver(schedulePosition):null;
+    function schedulePosition(event){
+        if(event&&event.target&&event.target.nodeType===1&&event.target.closest('.s4t-card-copy,.s4t-comment-copy-dock,.s4t-card-toast'))return;
+        if(!positionFrame)positionFrame=requestAnimationFrame(function(){positionFrame=null;positionComments();position();});
+    }
+    var commentResize=typeof ResizeObserver!=='undefined'?new ResizeObserver(function(){schedulePosition();}):null;
     var icon='<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V4H4v12h4"/></svg>';
     function titleNode(){
         var scope = card || document.querySelector('[data-testid="card-back"],[data-testid="card-back-container"],.card-detail-window,.window,[role="dialog"],dialog');
@@ -171,6 +174,30 @@ document.addEventListener('s4t-card-success',function(event){s4tCardToast(event.
         });
         return {html:clone.innerHTML,text:extractStructuredText(clone)};
     }
+    function createsContainingBlock(el){
+        if(!el||typeof getComputedStyle!=='function')return false;
+        var s=getComputedStyle(el);
+        return s.position!=='static'||
+            (s.transform&&s.transform!=='none')||
+            (s.perspective&&s.perspective!=='none')||
+            (s.filter&&s.filter!=='none')||
+            (s.backdropFilter&&s.backdropFilter!=='none')||
+            (s.contain&&/paint|layout|strict|content/.test(s.contain))||
+            /auto|scroll|hidden|clip/.test((s.overflowX||'')+' '+(s.overflowY||''));
+    }
+    function hasContainingBlock(node,ancestor){
+        for(var cur=node;cur&&cur!==ancestor;cur=cur.parentElement){
+            if(createsContainingBlock(cur))return true;
+        }
+        return false;
+    }
+    function clearCommentButton(copy,source){
+        source.removeAttribute('data-s4t-comment-copy-source');
+        source.classList.remove('s4t-comment-copy-host');
+        if(copy._dock)copy._dock.remove();
+        commentButtons.delete(source);
+        if(commentResize)commentResize.unobserve(source);
+    }
     function mountComments(){
         var selector='.comment-container,.phenom-comment,.current-comment,.action-comment,[data-testid="comment-text"],[data-testid="comment-content"],[data-testid="card-back-comment"],[data-testid="card-back-action-comment"],[data-testid="action-comment"],[data-testid*="comment"] .ak-renderer-document,[data-testid*="activity"] .ak-renderer-document,.list-actions .ak-renderer-document';
         var sources=Array.from(card.querySelectorAll(selector)).map(function(root){
@@ -178,18 +205,20 @@ document.addEventListener('s4t-card-success',function(event){s4tCardToast(event.
         });
         sources=Array.from(new Set(sources)).filter(function(root){return !sources.some(function(other){return other!==root&&root.contains(other);})&&!root.closest('[contenteditable="true"],.ProseMirror');});
         commentButtons.forEach(function(copy,source){
-            if(!sources.includes(source)){source.removeAttribute('data-s4t-comment-copy-source');if(copy._dock)copy._dock.remove();commentButtons.delete(source);if(commentResize)commentResize.unobserve(source);}
+            if(!sources.includes(source))clearCommentButton(copy,source);
         });
         sources.forEach(function(source){
             if(commentButtons.has(source)&&commentButtons.get(source).isConnected)return;
             source.setAttribute('data-s4t-comment-copy-source','');
-            var copy=button('comment');copy._commentSource=source;copy.style.visibility='hidden';
+            if(typeof getComputedStyle==='function'&&getComputedStyle(source).position==='static')source.classList.add('s4t-comment-copy-host');
+            var copy=button('comment');copy._commentSource=source;
             var dock=document.createElement('span');dock.className='s4t-comment-copy-dock';
             copy._dock=dock;dock.append(copy);
-            // Preserve renderer > :first-child rules (Trello removes the first
-            // paragraph/heading's top margin). Never prepend a sibling before it.
+            // Keep the out-of-flow dock inside the first text block when possible so
+            // renderer > :first-child / :last-child margin rules remain intact.
             var textBlock=source.querySelector('p,h1,h2,h3,h4,h5,h6,li,blockquote');
-            (textBlock||source).append(dock);
+            var target=(textBlock&&!hasContainingBlock(textBlock,source))?textBlock:source;
+            target.append(dock);
             commentButtons.set(source,copy);
             if(commentResize)commentResize.observe(source);
         });
@@ -198,18 +227,27 @@ document.addEventListener('s4t-card-success',function(event){s4tCardToast(event.
     function positionComments(){
         commentButtons.forEach(function(copy,source){
             if(!source.isConnected||!copy._dock.isConnected)return;
-            // Only layout/resizing needs coordinates. The zero-size dock scrolls
-            // with its comment in the browser's own scrolling layer.
-            var rect=source.getBoundingClientRect(),origin=copy._dock.getBoundingClientRect();
-            copy.style.left=(rect.right-origin.left-copy.offsetWidth)+'px';
-            copy.style.top=(rect.top-origin.top+4)+'px';
-            copy.style.visibility='visible';
+            if(typeof getComputedStyle==='function'&&getComputedStyle(source).position==='static'){
+                source.classList.add('s4t-comment-copy-host');
+            }
+            if(copy._dock.parentElement&&copy._dock.parentElement!==source&&hasContainingBlock(copy._dock.parentElement,source)){
+                var rect=source.getBoundingClientRect(),origin=copy._dock.getBoundingClientRect();
+                var nextLeft=Math.round(rect.right-origin.left-copy.offsetWidth)+'px';
+                var nextTop=Math.round(rect.top-origin.top+4)+'px';
+                if(copy.style.right!=='auto')copy.style.right='auto';
+                if(copy.style.left!==nextLeft)copy.style.left=nextLeft;
+                if(copy.style.top!==nextTop)copy.style.top=nextTop;
+            } else {
+                if(copy.style.left)copy.style.left='';
+                if(copy.style.right)copy.style.right='';
+                if(copy.style.top)copy.style.top='';
+            }
         });
     }
 
     function button(kind){
         var node=document.createElement('button');node.type='button';node.className='s4t-card-copy s4t-card-copy-'+kind;
-        var label=kind==='comment'?'Copy comment':kind==='share'?'Copy card link':kind==='title'?'Copy title without points':'Copy description';
+        var label=kind==='comment'?'Copy comment':kind==='share'?'Copy card link':kind==='title'?'Copy title(without points)':'Copy description';
         var graphic=kind==='share'?'<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V3m-4 4 4-4 4 4M5 12v8a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-8"/></svg>':icon;
         node.setAttribute('aria-label',label);node.setAttribute('data-tooltip',label);node.innerHTML=graphic;
         node.addEventListener('pointerdown',function(e){e.preventDefault();e.stopPropagation();});
@@ -288,7 +326,7 @@ document.addEventListener('s4t-card-success',function(event){s4tCardToast(event.
         if(!next)next=Array.from(document.querySelectorAll(cardSelector)).find(function(node){
             return node.getClientRects().length&&node.querySelector('[data-testid="card-back-title"],[data-testid="card-back-title-input"],.card-detail-title');
         });
-        if(card!==next){commentButtons.forEach(function(copy){if(copy._dock)copy._dock.remove();});commentButtons.clear();if(commentResize)commentResize.disconnect();if(titleButton)titleButton.remove();if(descriptionButton)descriptionButton.remove();if(shareButton)shareButton.remove();titleButton=descriptionButton=shareButton=null;card=next;}
+        if(card!==next){commentButtons.forEach(function(copy,source){source.removeAttribute('data-s4t-comment-copy-source');source.classList.remove('s4t-comment-copy-host');if(copy._dock)copy._dock.remove();});commentButtons.clear();if(commentResize)commentResize.disconnect();if(titleButton)titleButton.remove();if(descriptionButton)descriptionButton.remove();if(shareButton)shareButton.remove();titleButton=descriptionButton=shareButton=null;card=next;}
         if(!card)return;
         if(!titleButton||!titleButton.isConnected){titleButton=button('title');card.append(titleButton);if(commentResize)commentResize.observe(card);}
         var heading=findDescriptionHeading();

@@ -3,7 +3,7 @@ var s4tPreferences = (function () {
     var key = 's4t-feature-preferences-v1', values = {}, modal, style;
     var featureIcons = {
         members: '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/><circle cx="9" cy="7" r="4"/></svg>',
-        attention: '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/><circle cx="9" cy="6" r="2" fill="var(--ds-surface, #fff)"/><circle cx="16" cy="12" r="2" fill="var(--ds-surface, #fff)"/><circle cx="8" cy="18" r="2" fill="var(--ds-surface, #fff)"/></svg>',
+        attention: '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/><circle cx="9" cy="6" r="2" fill="currentColor" fill-opacity="0.18"/><circle cx="16" cy="12" r="2" fill="currentColor" fill-opacity="0.18"/><circle cx="8" cy="18" r="2" fill="currentColor" fill-opacity="0.18"/></svg>',
         cardsList: '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M9 8h7M9 12h7M9 16h7M7 8h.01M7 12h.01M7 16h.01"/></svg>',
         eow: '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 11h18M8 16l2 2 5-5"/></svg>',
         titlePoints: '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4a6 6 0 0 0 0 16"/><path d="M9 4a6 6 0 0 1 0 16"/><path d="M15 4h2v16h-2"/><path d="M20 4h-2v16h2"/></svg>',
@@ -40,7 +40,7 @@ var s4tPreferences = (function () {
             ['reviewMode', 'Review mode', 'Expand comments by hiding the left card section.', '.s4t-comment-layout-toggle:not(.s4t-review-marker)'],
             ['laserPointer', 'Laser pointer', 'Temporary highlights over the title, description and comments.', '.s4t-review-marker'],
             ['checkAll', 'Check All', 'Complete every item in a checklist.', '.s4t-checklist-actions'],
-            ['cardCopy', 'Copy title and description', 'Copy the title without points or description.', '.s4t-card-copy-title, .s4t-card-copy-description'],
+            ['cardCopy', 'Copy title and description', 'Copy title(without points) or description.', '.s4t-card-copy-title, .s4t-card-copy-description'],
             ['commentScroll', 'Comment scroll arrows', 'Move to the top or bottom of comments.', '.s4t-comment-jumps'],
             ['commentCopy', 'Copy comments', 'Copy a comment with formatting in one click.', '.s4t-card-copy-comment']
         ]],
@@ -86,36 +86,206 @@ var s4tPreferences = (function () {
         var previous = document.activeElement;
         modal = document.createElement('div'); modal.id = 's4t-preferences-overlay';
         var dialog = document.createElement('section'); dialog.id = 's4t-preferences-dialog'; dialog.setAttribute('role','dialog'); dialog.setAttribute('aria-modal','true'); dialog.setAttribute('aria-labelledby','s4t-preferences-title');
-        dialog.innerHTML = '<header><h2 id="s4t-preferences-title">Settings</h2><button type="button" aria-label="Close settings">✕</button></header><p>Choose the features you want to see. Saved in this browser for all Trello boards. If Members Burndown is hidden, use the Settings button on the board.</p><div class="s4t-preferences-groups"></div><footer><span role="status"></span><button type="button">Reset to defaults</button></footer>';
-        var rules = document.createElement('button'); rules.type = 'button'; rules.id = 's4t-preferences-rules'; rules.textContent = 'Sprint Helper · Workflow rules'; rules.onclick = function () { s4tWorkflowRules.open(rules); }; dialog.querySelector('h2').after(rules);
-        var container = dialog.querySelector('.s4t-preferences-groups'), status = dialog.querySelector('[role="status"]');
-        function close() { modal.remove(); modal = null; if (previous && previous.isConnected) previous.focus(); }
+        dialog.innerHTML =
+            '<header>' +
+                '<div class="s4t-pref-title-wrap">' +
+                    '<span class="s4t-pref-brand-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M10.17 4.93L10.44 2.12L13.56 2.12L13.83 4.93L15.71 5.71L17.88 3.91L20.09 6.12L18.29 8.29L19.07 10.17L21.88 10.44L21.88 13.56L19.07 13.83L18.29 15.71L20.09 17.88L17.88 20.09L15.71 18.29L13.83 19.07L13.56 21.88L10.44 21.88L10.17 19.07L8.29 18.29L6.12 20.09L3.91 17.88L5.71 15.71L4.93 13.83L2.12 13.56L2.12 10.44L4.93 10.17L5.71 8.29L3.91 6.12L6.12 3.91L8.29 5.71Z"/><circle cx="12" cy="12" r="3"/></svg></span>' +
+                    '<div class="s4t-pref-title-stack"><h2 id="s4t-preferences-title">Settings</h2><span class="s4t-pref-count" aria-live="polite"></span></div>' +
+                '</div>' +
+                '<label class="s4t-pref-search-wrap">' +
+                    '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.35-4.35"/></svg>' +
+                    '<input type="search" class="s4t-pref-search-input" placeholder="Filter settings…" aria-label="Filter settings">' +
+                '</label>' +
+                '<button type="button" class="s4t-pref-close-btn" aria-label="Close settings">✕</button>' +
+            '</header>' +
+            '<div class="s4t-preferences-groups"></div>' +
+            '<div class="s4t-pref-empty" hidden>No settings match your filter.</div>' +
+            '<footer><span role="status"></span><span class="s4t-pref-hint">Hover a setting to see what it does. Saved in this browser for all Trello boards.</span><button type="button" class="s4t-pref-reset-btn"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg><span>Reset to defaults</span></button></footer>';
+        var rules = document.createElement('button'); rules.type = 'button'; rules.id = 's4t-preferences-rules'; rules.innerHTML = '<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8L12 3z"/></svg><span>Sprint Helper · Workflow rules</span>'; rules.onclick = function () { s4tWorkflowRules.open(rules); }; dialog.querySelector('footer').append(rules);
+        var container = dialog.querySelector('.s4t-preferences-groups'), status = dialog.querySelector('[role="status"]'), countBadge = dialog.querySelector('.s4t-pref-count'), searchInput = dialog.querySelector('.s4t-pref-search-input'), emptyState = dialog.querySelector('.s4t-pref-empty');
+        var statusTimer, statusClearTimer;
+        function setStatus(message, isError) {
+            clearTimeout(statusTimer);
+            clearTimeout(statusClearTimer);
+            status.textContent = message;
+            status.classList.toggle('is-error', !!isError);
+            status.classList.remove('is-pop', 'is-hiding');
+            void status.offsetWidth;
+            if (message) {
+                status.classList.add('is-pop');
+                statusTimer = setTimeout(function () {
+                    status.classList.remove('is-pop');
+                    status.classList.add('is-hiding');
+                    statusClearTimer = setTimeout(function () {
+                        status.textContent = '';
+                        status.classList.remove('is-error', 'is-hiding');
+                    }, 260);
+                }, 3500);
+            }
+        }
+        function updateActiveCount() {
+            var total = 0, active = 0;
+            groups.forEach(function (group) {
+                group[1].forEach(function (entry) {
+                    total++;
+                    if (enabled(entry[0])) active++;
+                });
+            });
+            countBadge.textContent = active + ' / ' + total + ' active';
+            countBadge.classList.remove('is-pulse');
+            void countBadge.offsetWidth;
+            countBadge.classList.add('is-pulse');
+        }
+        // Splits text into lowercase words, so "ch" finds "Check" but not "unchanged".
+        function filterWords(text) { return (text || '').toLowerCase().split(/[^a-z0-9]+/).filter(Boolean); }
+        function textOf(root, selector) { return Array.from(root.querySelectorAll(selector)).map(function (el) { return el.textContent; }).join(' '); }
+        // What a filter item can match on, best first: its name, then its section heading.
+        // Tooltip descriptions are left out on purpose: a match must be visible on the card.
+        function filterTexts(item) {
+            if (!item.matches('label')) return [textOf(item, 'legend, .s4t-pref-font-title, .s4t-preferences-sheets-title'), ''];
+            var section = item.closest('.s4t-preferences-card-grid section');
+            return [textOf(item, '.s4t-preference-title'), textOf(item.closest('fieldset'), 'legend') + ' ' + (section ? textOf(section, 'h3') : '')];
+        }
+        // Headings only count when no name matches.
+        function filterMatches(items, query) {
+            if (!query) return items;
+            var wanted = filterWords(query), matches = [];
+            if (!wanted.length) return matches;
+            for (var level = 0; level < 2 && !matches.length; level++) {
+                matches = items.filter(function (item) {
+                    var words = filterWords(filterTexts(item)[level]);
+                    return wanted.every(function (part) { return words.some(function (word) { return word.indexOf(part) === 0; }); });
+                });
+            }
+            return matches;
+        }
+        // Unmatched settings stay readable but locked: disabled here, no hover or tooltip in sprint-helper.css.
+        function applyFilter() {
+            var visibleAny = false;
+            var matches = filterMatches(Array.from(container.querySelectorAll('label.s4t-preference-label, .s4t-preferences-font, .s4t-preferences-sheets')), (searchInput.value || '').trim());
+            Array.from(container.querySelectorAll('fieldset')).forEach(function (field) {
+                var items = Array.from(field.querySelectorAll('label.s4t-preference-label'));
+                if (!items.length) {
+                    var match = matches.indexOf(field) !== -1;
+                    field.classList.toggle('is-filtered-out', !match);
+                    field.disabled = !match;
+                    if (match) visibleAny = true;
+                    return;
+                }
+                var fieldHasVisible = false;
+                items.forEach(function (label) {
+                    var match = matches.indexOf(label) !== -1;
+                    label.classList.toggle('is-filtered-out', !match);
+                    label.querySelector('input').disabled = !match;
+                    if (match) fieldHasVisible = true;
+                });
+                Array.from(field.querySelectorAll('.s4t-preferences-card-grid section')).forEach(function (sec) {
+                    var hasItem = !!sec.querySelector('label.s4t-preference-label:not(.is-filtered-out)');
+                    sec.classList.toggle('is-filtered-out', !hasItem);
+                });
+                field.classList.toggle('is-filtered-out', !fieldHasVisible);
+                if (fieldHasVisible) visibleAny = true;
+            });
+            Array.from(container.querySelectorAll('.s4t-preferences-compact')).forEach(function (wrap) {
+                var hasField = !!wrap.querySelector('fieldset:not(.is-filtered-out)');
+                wrap.classList.toggle('is-filtered-out', !hasField);
+            });
+            emptyState.hidden = visibleAny;
+        }
+        searchInput.addEventListener('input', function () {
+            applyFilter();
+            // Cards keep their place while filtering, so bring the first match into view if it is scrolled away.
+            var first = searchInput.value.trim() && container.querySelector('label.s4t-preference-label:not(.is-filtered-out), fieldset:is(.s4t-preferences-font, .s4t-preferences-sheets):not(.is-filtered-out)');
+            if (first) first.scrollIntoView({ block: 'nearest' });
+        });
+        // Click feedback only. Opening and hover motion live in sprint-helper.css.
+        function playIcon(icon, frames, duration) {
+            if (!icon || !icon.animate || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+            icon.animate(frames, { duration: duration, easing: 'cubic-bezier(0.34, 1.4, 0.64, 1)' });
+        }
+        // One shared tooltip shows each setting's description and glides between tiles.
+        // The description stays in the label, so the filter and screen readers still use it.
+        var tip = document.createElement('div'), tipHost = null, tipTimer;
+        tip.className = 's4t-pref-tip'; tip.setAttribute('aria-hidden', 'true');
+        function hideTip() { clearTimeout(tipTimer); tipHost = null; tip.classList.remove('is-visible'); }
+        function placeTip() {
+            var note = tipHost && tipHost.isConnected && tipHost.querySelector('small');
+            if (!note) { hideTip(); return; }
+            tip.textContent = note.textContent;
+            var box = tipHost.getBoundingClientRect(), width = tip.offsetWidth, height = tip.offsetHeight, center = box.left + box.width / 2;
+            var left = Math.max(8, Math.min(center - width / 2, window.innerWidth - width - 8)), below = box.top - height - 10 < 8;
+            tip.style.left = left + 'px';
+            tip.style.top = (below ? box.bottom + 10 : box.top - height - 10) + 'px';
+            tip.style.setProperty('--s4t-pref-tip-arrow', (center - left) + 'px');
+            tip.classList.toggle('is-below', below);
+            tip.classList.add('is-visible');
+        }
+        function pointTipAt(target) {
+            var host = target && target.closest ? target.closest('.s4t-preference-label, .s4t-pref-font-meta') : null;
+            if (host === tipHost && host) { clearTimeout(tipTimer); if (!tip.classList.contains('is-visible')) tipTimer = setTimeout(placeTip, 220); return; }
+            clearTimeout(tipTimer);
+            if (!host) { tipTimer = setTimeout(hideTip, 140); return; }
+            tipHost = host;
+            tipTimer = setTimeout(placeTip, tip.classList.contains('is-visible') ? 0 : 220);
+        }
+        container.addEventListener('mouseover', function (event) { pointTipAt(event.target); });
+        container.addEventListener('mouseleave', function () { pointTipAt(null); });
+        container.addEventListener('focusin', function (event) { if (event.target.matches(':focus-visible')) pointTipAt(event.target); });
+        container.addEventListener('focusout', function () { pointTipAt(null); });
+        container.addEventListener('scroll', hideTip);
+        function close() { hideTip(); clearTimeout(statusTimer); clearTimeout(statusClearTimer); modal.remove(); modal = null; if (previous && previous.isConnected) previous.focus(); }
         dialog.querySelector('[aria-label="Close settings"]').onclick = close;
         function render() {
+            hideTip();
             container.textContent = '';
+            var cardIndex = 0;
+            function tagCard(el) {
+                el.style.setProperty('--s4t-pref-delay', (cardIndex * 36) + 'ms');
+                cardIndex++;
+            }
             var appearance = document.createElement('fieldset'), legend = document.createElement('legend');
             appearance.className = 's4t-preferences-font'; legend.textContent = 'Appearance'; appearance.append(legend);
-            var fontLabel = document.createElement('label'), fontSelect = document.createElement('select');
-            fontLabel.textContent = 'Font family'; fontSelect.setAttribute('aria-label', 'Extension font family');
+            tagCard(appearance);
+            var fontLabel = document.createElement('label'), fontMeta = document.createElement('span'), fontTitle = document.createElement('span'), fontSub = document.createElement('small'), fontControls = document.createElement('span'), fontPreview = document.createElement('span'), fontSelect = document.createElement('select');
+            fontMeta.className = 's4t-pref-font-meta';
+            fontTitle.className = 's4t-pref-font-title';
+            fontTitle.textContent = 'Font family';
+            fontSub.textContent = 'Applies across Sprint Helper panels and badges.';
+            fontMeta.append(fontTitle, fontSub);
+            fontControls.className = 's4t-pref-font-controls';
+            fontPreview.className = 's4t-pref-font-preview';
+            fontPreview.setAttribute('aria-hidden', 'true');
+            fontPreview.textContent = 'Aa';
+            fontSelect.setAttribute('aria-label', 'Extension font family');
             [['native','Match Trello Native'],['times','Times New Roman'],['georgia','Georgia']].forEach(function (entry) {
                 var option = document.createElement('option'); option.value = entry[0]; option.textContent = entry[1]; fontSelect.append(option);
             });
             fontSelect.value = values.fontFamily || 'native';
             fontSelect.onchange = function () {
                 var next = Object.assign({}, values, {fontFamily: fontSelect.value});
-                if (save(next)) status.textContent = 'Font saved.';
-                else { fontSelect.value = values.fontFamily || 'native'; status.textContent = 'Could not save font. Try again.'; }
+                if (save(next)) setStatus('Font saved.');
+                else { fontSelect.value = values.fontFamily || 'native'; setStatus('Could not save font. Try again.', true); }
             };
-            fontLabel.append(fontSelect); appearance.append(fontLabel); container.append(appearance);
+            fontControls.append(fontPreview, fontSelect);
+            fontLabel.append(fontMeta, fontControls); appearance.append(fontLabel); container.append(appearance);
             var sheetsField = document.createElement('fieldset'), sheetsLegend = document.createElement('legend');
             sheetsField.className = 's4t-preferences-sheets'; sheetsLegend.textContent = 'Google Sheets Integration'; sheetsField.append(sheetsLegend);
+            tagCard(sheetsField);
 
             var sheetsLabel = document.createElement('label');
             sheetsLabel.className = 's4t-preferences-sheets-label';
 
+            var sheetsHeader = document.createElement('span');
+            sheetsHeader.className = 's4t-pref-sheets-header';
+
             var sheetsTitle = document.createElement('span');
             sheetsTitle.className = 's4t-preferences-sheets-title';
-            sheetsTitle.textContent = 'Apps Script Deployment ID / Webhook URL';
+            sheetsTitle.innerHTML = '<span class="s4t-pref-sheets-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M3 15h18M9 3v18"/></svg></span><span>Apps Script Deployment ID / Webhook URL</span>';
+
+            var sheetsBadge = document.createElement('span');
+            sheetsBadge.className = 's4t-pref-sheets-badge';
+
+            sheetsHeader.append(sheetsTitle, sheetsBadge);
 
             var sheetsRow = document.createElement('div');
             sheetsRow.className = 's4t-preferences-sheets-row';
@@ -162,6 +332,8 @@ var s4tPreferences = (function () {
                 if (isSavedVerified && curVal === savedDeploymentId) {
                     sheetsBtn.disabled = true;
                     sheetsBtn.title = 'Webhook URL is already verified and active.';
+                    sheetsBadge.className = 's4t-pref-sheets-badge is-verified';
+                    sheetsBadge.textContent = 'Verified';
                     sheetsStatus.className = 's4t-preferences-sheets-status s4t-pref-status-success';
                     sheetsStatus.innerHTML = '<span>✓</span> Webhook URL is verified and active. Push to Sheets is enabled in Members Burndown.';
                     sheetsStatus.style.display = 'flex';
@@ -170,12 +342,16 @@ var s4tPreferences = (function () {
                 if (!curVal && !savedDeploymentId) {
                     sheetsBtn.disabled = true;
                     sheetsBtn.title = 'Enter a Deployment ID or Webhook URL to verify.';
+                    sheetsBadge.className = 's4t-pref-sheets-badge';
+                    sheetsBadge.textContent = 'Not set';
                     sheetsStatus.style.display = 'none';
                     return;
                 }
                 if (!curVal && savedDeploymentId) {
                     sheetsBtn.disabled = false;
                     sheetsBtn.title = 'Click to clear Webhook URL.';
+                    sheetsBadge.className = 's4t-pref-sheets-badge is-pending';
+                    sheetsBadge.textContent = 'Will clear';
                     sheetsStatus.className = 's4t-preferences-sheets-status s4t-pref-status-neutral';
                     sheetsStatus.innerHTML = '<span>ℹ️</span> Click Verify & Save to clear Webhook URL and disable Push to Sheets.';
                     sheetsStatus.style.display = 'flex';
@@ -183,6 +359,8 @@ var s4tPreferences = (function () {
                 }
                 sheetsBtn.disabled = false;
                 sheetsBtn.title = '';
+                sheetsBadge.className = 's4t-pref-sheets-badge is-pending';
+                sheetsBadge.textContent = 'Unsaved';
                 if (isSavedVerified && curVal !== savedDeploymentId) {
                     sheetsStatus.className = 's4t-preferences-sheets-status s4t-pref-status-neutral';
                     sheetsStatus.innerHTML = '<span>ℹ️</span> Webhook URL changed. Click Verify & Save to test connection.';
@@ -211,7 +389,7 @@ var s4tPreferences = (function () {
                     sheetsStatus.className = 's4t-preferences-sheets-status s4t-pref-status-neutral';
                     sheetsStatus.innerHTML = '<span>ℹ️</span> Webhook URL cleared. Push to Sheets is disabled.';
                     sheetsStatus.style.display = 'flex';
-                    status.textContent = 'Google Sheets URL cleared.';
+                    setStatus('Google Sheets URL cleared.');
                     document.dispatchEvent(new Event('s4t-sheets-verified-changed'));
                     updateButtonState();
                     return;
@@ -248,15 +426,17 @@ var s4tPreferences = (function () {
                         sheetsStatus.className = 's4t-preferences-sheets-status s4t-pref-status-success';
                         sheetsStatus.innerHTML = '<span>✓</span> <strong>' + (fromCache ? 'Verified (cached) and saved!' : 'Verified and saved!') + '</strong> Push to Sheets is enabled in Members Burndown.';
                         sheetsStatus.style.display = 'flex';
-                        status.textContent = 'Google Sheets Webhook verified & saved.';
+                        setStatus('Google Sheets Webhook verified & saved.');
                         document.dispatchEvent(new Event('s4t-sheets-verified-changed'));
                         updateButtonState();
                     } else {
                         var errReason = (res && res.message) || 'Could not reach webhook endpoint.';
+                        sheetsBadge.className = 's4t-pref-sheets-badge is-error';
+                        sheetsBadge.textContent = 'Failed';
                         sheetsStatus.className = 's4t-preferences-sheets-status s4t-pref-status-error';
                         sheetsStatus.innerHTML = '<span>❌</span> <div><strong>Verification failed:</strong> ' + errReason + '</div>';
                         sheetsStatus.style.display = 'flex';
-                        status.textContent = 'Webhook verification failed.';
+                        setStatus('Webhook verification failed.', true);
                     }
                 }
 
@@ -329,15 +509,18 @@ var s4tPreferences = (function () {
 
             updateButtonState();
 
-            sheetsLabel.append(sheetsTitle, sheetsRow, sheetsStatus, sheetsHelp);
+            sheetsLabel.append(sheetsHeader, sheetsRow, sheetsStatus, sheetsHelp);
             sheetsField.append(sheetsLabel);
             container.append(sheetsField);
             var compact=document.createElement('div');compact.className='s4t-preferences-compact';
             groups.forEach(function (group) {
                 var field = document.createElement('fieldset'), legend = document.createElement('legend'); legend.textContent = group[0]; field.appendChild(legend);
+                tagCard(field);
                 var sections={};
                 var listingGrid;
-                if(group[0]==='Card tools'){
+                if(group[0]==='Board features'){
+                    field.className='s4t-preferences-board';
+                } else if(group[0]==='Card tools'){
                     field.className='s4t-preferences-card-tools';
                     var grid=document.createElement('div');grid.className='s4t-preferences-card-grid';field.append(grid);
                     ['Topbar','Left container','Right container'].forEach(function(name){
@@ -352,6 +535,7 @@ var s4tPreferences = (function () {
                     var label = document.createElement('label'), input = document.createElement('input'), text = document.createElement('span');
                     label.className = 's4t-preference-label';
                     input.type = 'checkbox'; input.checked = enabled(entry[0]); input.dataset.featurePreference = entry[0];
+                    label.classList.toggle('is-enabled', input.checked);
                     var heading = document.createElement('span'); heading.className = 's4t-preference-heading';
                     var title = document.createElement('span'); title.className = 's4t-preference-title'; title.textContent = entry[1];
                     heading.appendChild(title);
@@ -364,8 +548,18 @@ var s4tPreferences = (function () {
                     if (entry[2]) { var note = document.createElement('small'); note.textContent = entry[2]; text.appendChild(note); }
                     input.onchange = function () {
                         var next = Object.assign({}, values); next[entry[0]] = input.checked;
-                        if (save(next)) status.textContent = 'Preferences saved.';
-                        else { input.checked = enabled(entry[0]); status.textContent = 'Could not save preferences. Try again.'; }
+                        if (save(next)) {
+                            label.classList.toggle('is-enabled', input.checked);
+                            playIcon(label.querySelector('.s4t-preference-icon'), input.checked
+                                ? [{ transform: 'scale(0.6) rotate(-25deg)' }, { transform: 'scale(1.25) rotate(8deg)' }, { transform: 'none' }]
+                                : [{ transform: 'scale(1)' }, { transform: 'scale(0.72)' }, { transform: 'scale(1)' }], 420);
+                            updateActiveCount();
+                            setStatus(input.checked ? entry[1] + ' enabled.' : entry[1] + ' hidden.');
+                        } else {
+                            input.checked = enabled(entry[0]);
+                            label.classList.toggle('is-enabled', input.checked);
+                            setStatus('Could not save preferences. Try again.', true);
+                        }
                     };
                     label.append(input,text);
                     var area=['commentSearch','cardShare','reviewMode','laserPointer'].includes(entry[0])?'Topbar':['checkAll','cardCopy'].includes(entry[0])?'Left container':'Right container';
@@ -373,11 +567,19 @@ var s4tPreferences = (function () {
                 });
                 if(group[0]==='Charts'||group[0]==='Special'){
                     compact.appendChild(field);if(!compact.isConnected)container.appendChild(compact);
+                }else if(group[0]==='Card listing'){
+                    // Shown beside Charts and Special, where it fills the row.
+                    container.insertBefore(field,container.querySelector('.s4t-preferences-card-tools'));
                 }else container.appendChild(field);
             });
+            updateActiveCount();
+            applyFilter();
         }
-        dialog.querySelector('footer button').onclick = function () { if (save({})) { render(); status.textContent = 'Defaults restored. Font matches Trello.'; } else status.textContent = 'Could not save preferences. Try again.'; };
-        modal.appendChild(dialog); document.body.appendChild(modal); render(); dialog.querySelector('button').focus();
+        dialog.querySelector('footer button').onclick = function () { if (save({})) { render(); setStatus('Defaults restored. Font matches Trello.'); } else setStatus('Could not save preferences. Try again.', true); };
+        dialog.querySelector('.s4t-pref-reset-btn').addEventListener('click', function () {
+            playIcon(this.querySelector('svg'), [{ transform: 'rotate(0deg)' }, { transform: 'rotate(-720deg)' }], 900);
+        });
+        modal.append(dialog, tip); document.body.appendChild(modal); render(); dialog.querySelector('button').focus();
         modal.onmousedown = function (event) { if (event.target === modal) close(); };
         modal.onkeydown = function (event) {
             if (event.key === 'Escape') { event.preventDefault(); event.stopPropagation(); close(); }
