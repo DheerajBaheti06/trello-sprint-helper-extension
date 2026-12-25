@@ -9263,3 +9263,253 @@ body.s4t-stepper-dragging * {
     #s4t-eow-dialog :is(button, .s4t-eow-task) { scale: none !important; }
     #s4t-eow-dialog button:is(:hover, :active) :is(svg, .s4t-eow-copy-back) { transform: none !important; }
 }
+
+
+/* ==========================================================================
+   Export Cards popup - main extension theme (same values as Settings), used for
+   the popup header, the Settings screen, the column headers, the preview cards and
+   the guide callouts. The
+   rest of the sheet, the guide and the footer keep the export styles above. The two ids in each selector outrank
+   those styles, which the first rule switches off inside these two parts.
+   ========================================================================== */
+#s4t-export-overlay #s4t-export-dialog :where(.s4t-export-header, #s4t-tab-exclusions-view), #s4t-export-overlay #s4t-export-dialog :where(.s4t-export-header, #s4t-tab-exclusions-view) *:where(:not(svg, svg *, .s4t-export-att-label-dot)), #s4t-export-overlay #s4t-export-dialog :where(.s4t-export-header, #s4t-tab-exclusions-view) *::before, #s4t-export-overlay #s4t-export-dialog :where(.s4t-export-header, #s4t-tab-exclusions-view) *::after { all: revert !important; }
+#s4t-export-overlay #s4t-export-dialog {
+    --s4t-ex-band: #0f766e;
+    --s4t-ex-on-band: #ffffff;
+    --s4t-ex-band-well: rgba(9, 30, 66, 0.24);
+    --s4t-ex-canvas: #f4f5f7;
+    --s4t-ex-card: #ffffff;
+    --s4t-ex-tile: #f4f5f7;
+    --s4t-ex-hover: #ebecf0;
+    --s4t-ex-icon: #ffffff;
+    --s4t-ex-border: var(--ds-border, #dfe1e6);
+    --s4t-ex-text: var(--ds-text, #172b4d);
+    --s4t-ex-muted: #44546f;
+    --s4t-ex-accent: #0f766e;
+    --s4t-ex-on-accent: #ffffff;
+    --s4t-ex-accent-soft: rgba(15, 118, 110, 0.1);
+    --s4t-ex-accent-border: rgba(15, 118, 110, 0.24);
+    --s4t-ex-box: #7a869a;
+    --s4t-ex-icon-off: #f4f5f7;
+    --s4t-ex-switch-off: #c1c7d0;
+    --s4t-ex-card-shadow: 0 1px 2px rgba(9, 30, 66, 0.08), 0 4px 12px rgba(9, 30, 66, 0.05);
+    --s4t-ex-scrollbar: rgba(9, 30, 66, 0.26);
+    --s4t-ex-lift: 0 6px 14px -4px rgba(9, 30, 66, 0.26);
+    --s4t-ex-tick: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23000' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m3.5 8.5 3 3 6-6.5'/%3E%3C/svg%3E");
+}
+:is([data-color-mode="dark"], [data-theme="dark"], .theme-dark, .dark-theme) #s4t-export-overlay #s4t-export-dialog {
+    --s4t-ex-band: color-mix(in srgb, #0f766e 62%, #101214);
+    --s4t-ex-band-well: rgba(0, 0, 0, 0.28);
+    --s4t-ex-canvas: #181c20;
+    --s4t-ex-icon-off: #343d46;
+    --s4t-ex-switch-off: #454f59;
+    --s4t-ex-card-shadow: 0 1px 2px rgba(0, 0, 0, 0.32);
+    --s4t-ex-card: #22272b;
+    --s4t-ex-tile: #2e353b;
+    --s4t-ex-hover: #38414a;
+    --s4t-ex-icon: #454f59;
+    --s4t-ex-border: #343d46;
+    --s4t-ex-text: #e6edf3;
+    --s4t-ex-muted: #c3ced9;
+    --s4t-ex-accent: #14b8a6;
+    --s4t-ex-on-accent: #101214;
+    --s4t-ex-accent-soft: rgba(20, 184, 166, 0.14);
+    --s4t-ex-accent-border: rgba(20, 184, 166, 0.3);
+    --s4t-ex-box: #8696a7;
+    --s4t-ex-scrollbar: rgba(255, 255, 255, 0.22);
+    --s4t-ex-lift: 0 6px 16px -4px rgba(0, 0, 0, 0.62);
+}
+#s4t-export-overlay #s4t-export-dialog :where(.s4t-export-header, #s4t-tab-exclusions-view) { box-sizing: border-box !important; color: var(--s4t-ex-text) !important; font: 14px/1.45 var(--s4t-font-family, system-ui, sans-serif) !important; }
+#s4t-export-overlay #s4t-export-dialog :where(.s4t-export-header, #s4t-tab-exclusions-view) * { box-sizing: border-box !important; }
+#s4t-export-overlay #s4t-export-dialog#s4t-export-dialog :where(.s4t-export-header, #s4t-tab-exclusions-view) *:is([hidden], [style*="display: none"]):not(#s4t-header-reset-btn) { display: none !important; }
+#s4t-export-overlay #s4t-export-dialog :where(.s4t-export-header, #s4t-tab-exclusions-view) svg { flex-shrink: 0 !important; overflow: visible !important; }
+#s4t-export-overlay #s4t-export-dialog :where(.s4t-export-header, #s4t-tab-exclusions-view) svg { color: inherit !important; stroke: currentColor !important; }
+#s4t-export-overlay #s4t-export-dialog :where(.s4t-export-header, #s4t-tab-exclusions-view) :is(button, input, select) { min-width: 0 !important; min-height: 0 !important; margin: 0 !important; border: 0 !important; box-shadow: none !important; color: inherit !important; font: inherit !important; }
+#s4t-export-overlay #s4t-export-dialog :where(.s4t-export-header, #s4t-tab-exclusions-view) button { display: inline-flex !important; align-items: center !important; justify-content: center !important; gap: 7px !important; padding: 0 !important; background: transparent !important; cursor: pointer !important; }
+#s4t-export-overlay #s4t-export-dialog :where(.s4t-export-header, #s4t-tab-exclusions-view) button svg { transition: transform 0.24s cubic-bezier(0.34, 1.56, 0.64, 1) !important; }
+#s4t-export-overlay #s4t-export-dialog :where(.s4t-export-header, #s4t-tab-exclusions-view) :is(h2, h3, h4, p) { margin: 0 !important; }
+#s4t-export-overlay #s4t-export-dialog :where(.s4t-export-header, #s4t-tab-exclusions-view) label { margin: 0 !important; }
+#s4t-export-overlay #s4t-export-dialog :where(.s4t-export-header, #s4t-tab-exclusions-view) :focus-visible { outline: 2px solid var(--s4t-ex-accent) !important; outline-offset: 2px !important; }
+
+/* Header */
+#s4t-export-overlay #s4t-export-dialog .s4t-export-header { display: flex !important; align-items: center !important; justify-content: space-between !important; flex: 0 0 auto !important; gap: 12px !important; padding: 12px 12px 12px 20px !important; background: var(--s4t-ex-band) !important; color: var(--s4t-ex-on-band) !important; }
+#s4t-export-overlay #s4t-export-dialog .s4t-export-header :focus-visible { outline-color: var(--s4t-ex-on-band) !important; }
+#s4t-export-overlay #s4t-export-dialog .s4t-export-title-row { display: flex !important; align-items: center !important; gap: 12px !important; min-width: 0 !important; }
+#s4t-export-overlay #s4t-export-dialog .s4t-export-brand { display: inline-flex !important; align-items: center !important; justify-content: center !important; flex-shrink: 0 !important; width: 34px !important; height: 34px !important; border-radius: 10px !important; background: #ffffff !important; color: #0f766e !important; }
+/* The arrow drops into place on open and on hover. */
+#s4t-export-overlay #s4t-export-dialog .s4t-export-brand .s4t-export-arrow { animation: s4t-export-drop 0.45s cubic-bezier(0.34, 1.56, 0.64, 1) 0.12s backwards !important; }
+#s4t-export-overlay #s4t-export-dialog .s4t-export-brand:hover .s4t-export-arrow { animation: s4t-export-drop-again 0.45s cubic-bezier(0.34, 1.56, 0.64, 1) backwards !important; }
+#s4t-export-overlay #s4t-export-dialog .s4t-feature-title { display: inline-flex !important; align-items: center !important; flex-shrink: 0 !important; gap: 4px !important; }
+#s4t-export-overlay #s4t-export-dialog .s4t-export-title-row h2 { color: inherit !important; font-size: 19px !important; font-weight: 700 !important; line-height: 1.2 !important; letter-spacing: -0.015em !important; white-space: nowrap !important; }
+#s4t-export-overlay #s4t-export-dialog .s4t-export-header :is(.s4t-feature-help, .s4t-export-close-btn) { flex-shrink: 0 !important; width: 34px !important; height: 34px !important; border-radius: 8px !important; transition: background-color 0.15s ease !important; }
+#s4t-export-overlay #s4t-export-dialog .s4t-export-header .s4t-feature-help { width: 28px !important; height: 28px !important; cursor: help !important; }
+#s4t-export-overlay #s4t-export-dialog .s4t-export-header :is(.s4t-feature-help, .s4t-export-close-btn):hover { background: var(--s4t-ex-band-well) !important; }
+#s4t-export-overlay #s4t-export-dialog .s4t-export-close-btn:hover svg { transform: rotate(90deg) !important; }
+#s4t-export-overlay #s4t-export-dialog .s4t-export-close-btn:active svg { transform: scale(0.84) !important; }
+#s4t-export-overlay #s4t-export-dialog .s4t-export-board-tag { min-width: 0 !important; max-width: 340px !important; padding: 5px 14px !important; overflow: hidden !important; border-radius: 999px !important; background: #ffffff !important; color: #0f766e !important; font-size: 15px !important; font-weight: 700 !important; font-variant-numeric: lining-nums !important; line-height: 1.35 !important; text-overflow: ellipsis !important; white-space: nowrap !important; }
+#s4t-export-overlay #s4t-export-dialog .s4t-export-match-count { position: relative !important; flex-shrink: 0 !important; min-height: 30px !important; padding: 5px 13px !important; border-radius: 999px !important; background: var(--s4t-ex-band-well) !important; font-size: 14px !important; font-weight: 600 !important; font-variant-numeric: lining-nums tabular-nums !important; line-height: 1.45 !important; white-space: nowrap !important; cursor: pointer !important; user-select: none !important; transition: scale 0.18s cubic-bezier(0.34, 1.56, 0.64, 1) !important; }
+#s4t-export-overlay #s4t-export-dialog .s4t-export-match-count:hover { scale: 1.05 !important; }
+#s4t-export-overlay #s4t-export-dialog .s4t-export-match-count:active { scale: 0.97 !important; }
+#s4t-export-overlay #s4t-export-dialog .s4t-export-match-count.s4t-metric-copied { background: #ffffff !important; color: #0f766e !important; }
+#s4t-export-overlay #s4t-export-dialog .s4t-export-header-actions { display: flex !important; align-items: center !important; flex-shrink: 0 !important; gap: 8px !important; }
+#s4t-export-overlay #s4t-export-dialog .s4t-export-header-actions .s4t-btn { height: 36px !important; padding: 0 13px !important; border: 1px solid transparent !important; border-radius: 10px !important; background: var(--s4t-ex-band-well) !important; font-size: 14px !important; font-weight: 600 !important; white-space: nowrap !important; transition: scale 0.18s cubic-bezier(0.34, 1.56, 0.64, 1), background-color 0.15s ease, border-color 0.15s ease !important; }
+#s4t-export-overlay #s4t-export-dialog .s4t-export-header-actions .s4t-btn:hover { scale: 1.04 !important; border-color: rgba(255, 255, 255, 0.4) !important; }
+#s4t-export-overlay #s4t-export-dialog .s4t-export-header-actions .s4t-btn:active { scale: 0.97 !important; }
+#s4t-export-overlay #s4t-export-dialog .s4t-export-header-actions .s4t-btn svg { width: 16px !important; height: 16px !important; }
+#s4t-export-overlay #s4t-export-dialog .s4t-export-header-actions .s4t-btn:is(.s4t-settings-active, .s4t-guide-active) { border-color: #ffffff !important; background: #ffffff !important; color: #0f766e !important; }
+#s4t-export-overlay #s4t-export-dialog .s4t-sheet-settings-btn:hover svg { transform: rotate(60deg) !important; }
+#s4t-export-overlay #s4t-export-dialog .s4t-sheet-reset-btn:hover svg { transform: rotate(-60deg) !important; }
+#s4t-export-overlay #s4t-export-dialog .s4t-sheet-guide-btn:hover svg { transform: rotate(-12deg) scale(1.12) !important; }
+#s4t-export-overlay #s4t-export-dialog.s4t-guide-active-mode .s4t-export-header { position: relative !important; }
+#s4t-export-overlay #s4t-export-dialog.s4t-guide-active-mode :is(#s4t-export-guide-btn, .s4t-export-close-btn) { position: relative !important; z-index: 9500 !important; }
+
+/* Column headers of the sheet: the colour of the popup header. Only colours change
+   here; hidden, dragged and drop-target columns keep their own. */
+#s4t-export-overlay #s4t-export-dialog .s4t-sheet-th:not(.s4t-col-dragging, .s4t-col-dragover) .s4t-sheet-th-card:not(.s4t-col-card-hidden) { border-color: color-mix(in srgb, #ffffff 20%, var(--s4t-ex-band)) !important; background: var(--s4t-ex-band) !important; box-shadow: 0 2px 8px rgba(9, 30, 66, 0.2) !important; color: var(--s4t-ex-on-band) !important; }
+#s4t-export-overlay #s4t-export-dialog .s4t-sheet-th:not(.s4t-col-dragging, .s4t-col-dragover) .s4t-sheet-th-card:not(.s4t-col-card-hidden):hover { border-color: color-mix(in srgb, #ffffff 50%, var(--s4t-ex-band)) !important; box-shadow: 0 5px 14px rgba(9, 30, 66, 0.3) !important; }
+#s4t-export-overlay #s4t-export-dialog .s4t-sheet-th:not(.s4t-col-dragging, .s4t-col-dragover) .s4t-sheet-th-card:not(.s4t-col-card-hidden) :is(.s4t-sheet-type-label, .s4t-sheet-drag-handle:not(:hover), .s4t-sheet-col-hide:not(:hover), .s4t-sheet-col-del:not(:hover)) { color: var(--s4t-ex-on-band) !important; }
+#s4t-export-overlay #s4t-export-dialog .s4t-sheet-th:not(.s4t-col-dragging, .s4t-col-dragover) .s4t-sheet-th-card:not(.s4t-col-card-hidden) .s4t-sheet-source-header { background: var(--s4t-ex-band-well) !important; box-shadow: none !important; }
+#s4t-export-overlay #s4t-export-dialog .s4t-sheet-th:not(.s4t-col-dragging, .s4t-col-dragover) .s4t-sheet-th-card:not(.s4t-col-card-hidden) :is(.s4t-sheet-col-badge, .s4t-sheet-header-input:not(:hover, :focus), .s4t-sheet-custom-options-input:not(:hover, :focus, .s4t-input-required-error), .s4t-custom-dropdown:not(:hover, .s4t-dropdown-open) .s4t-custom-dropdown-trigger:not(:focus)) { background: #ffffff !important; }
+#s4t-export-overlay #s4t-export-dialog .s4t-sheet-add-btn { border-color: color-mix(in srgb, #ffffff 50%, var(--s4t-ex-band)) !important; background: var(--s4t-ex-band) !important; box-shadow: none !important; }
+#s4t-export-overlay #s4t-export-dialog .s4t-sheet-add-btn:hover { border-color: #ffffff !important; background: color-mix(in srgb, #ffffff 12%, var(--s4t-ex-band)) !important; }
+#s4t-export-overlay #s4t-export-dialog :is(.s4t-sheet-add-btn, .s4t-sheet-add-icon, .s4t-sheet-add-label) { color: var(--s4t-ex-on-band) !important; }
+
+/* Dark mode: no light slivers around the headers, and the area behind the preview
+   card has the background of the popup instead of a washed-out grey. */
+:is([data-color-mode="dark"], [data-theme="dark"], .theme-dark, .dark-theme) #s4t-export-overlay #s4t-export-dialog :is(.s4t-sheet-grid-wrapper, .s4t-sheet-grid-container, .s4t-sheet-th, .s4t-sheet-th-add) { background: #22272b !important; }
+:is([data-color-mode="dark"], [data-theme="dark"], .theme-dark, .dark-theme) #s4t-export-overlay #s4t-export-dialog .s4t-sheet-grid-wrapper { border-color: #22272b !important; scrollbar-color: #5b6875 #22272b !important; }
+/* The dropdown lists are white in both modes, so their scrollbar is light in both,
+   whatever Trello or the sheet around them uses. */
+#s4t-export-overlay #s4t-export-dialog .s4t-custom-dropdown-menu { color-scheme: light !important; scrollbar-color: #97a0af #ffffff !important; }
+:is([data-color-mode="dark"], [data-theme="dark"], .theme-dark, .dark-theme) #s4t-export-overlay #s4t-export-dialog .s4t-sheet-preview-blur-overlay { background: #22272b !important; }
+:is([data-color-mode="dark"], [data-theme="dark"], .theme-dark, .dark-theme) #s4t-export-overlay #s4t-export-dialog .s4t-sheet-th.s4t-sheet-th-hidden { border-color: transparent !important; background: #22272b !important; opacity: 1 !important; }
+:is([data-color-mode="dark"], [data-theme="dark"], .theme-dark, .dark-theme) #s4t-export-overlay #s4t-export-dialog .s4t-sheet-th-card.s4t-col-card-hidden { border-color: #5b6875 !important; background: #2e353b !important; color: #c3ced9 !important; }
+:is([data-color-mode="dark"], [data-theme="dark"], .theme-dark, .dark-theme) #s4t-export-overlay #s4t-export-dialog .s4t-sheet-th-card.s4t-col-card-hidden :is(.s4t-sheet-type-label, .s4t-sheet-drag-handle, .s4t-sheet-col-del) { color: #c3ced9 !important; }
+:is([data-color-mode="dark"], [data-theme="dark"], .theme-dark, .dark-theme) #s4t-export-overlay #s4t-export-dialog .s4t-sheet-th-card.s4t-col-card-hidden .s4t-sheet-source-header { background: rgba(0, 0, 0, 0.28) !important; }
+:is([data-color-mode="dark"], [data-theme="dark"], .theme-dark, .dark-theme) #s4t-export-overlay #s4t-export-dialog .s4t-sheet-th-card.s4t-col-card-hidden :is(.s4t-sheet-header-input, .s4t-sheet-custom-options-input, .s4t-custom-dropdown-trigger) { border-color: #5b6875 !important; background: #454f59 !important; color: #d3dce5 !important; }
+:is([data-color-mode="dark"], [data-theme="dark"], .theme-dark, .dark-theme) #s4t-export-overlay #s4t-export-dialog :is(.s4t-sheet-preview-cta-card, .s4t-dirty-dark-card) { border-color: #454f59 !important; background: #2e353b !important; box-shadow: 0 18px 44px rgba(0, 0, 0, 0.5) !important; }
+
+/* Settings screen: the same background, panels and rows as Attention filters. */
+#s4t-export-overlay #s4t-export-dialog .s4t-export-body:has(> #s4t-tab-exclusions-view:not([hidden])) { background: var(--s4t-ex-canvas) !important; }
+#s4t-export-overlay #s4t-export-dialog .s4t-export-body:has(> #s4t-tab-exclusions-view:not([hidden])) ~ .s4t-export-footer { border-color: var(--s4t-ex-border) !important; background: var(--s4t-ex-card) !important; }
+#s4t-export-overlay #s4t-export-dialog #s4t-tab-exclusions-view { display: flex !important; flex: 1 1 0 !important; flex-direction: column !important; min-height: 0 !important; height: 100% !important; }
+#s4t-export-overlay #s4t-export-dialog#s4t-export-dialog #s4t-tab-exclusions-view[hidden] { display: none !important; }
+/* Exclusions screen: four panels, as in Attention filters. The first one holds
+   grouping and sorting as rows with an icon, a name and a switch or a tick. */
+#s4t-export-overlay #s4t-export-dialog .s4t-export-att-sort-box { flex: 1 1 0 !important; min-height: 0 !important; padding: 0 6px 12px 12px !important; overflow-x: hidden !important; overflow-y: auto !important; scrollbar-gutter: stable !important; scrollbar-width: thin !important; scrollbar-color: var(--s4t-ex-scrollbar) transparent !important; }
+#s4t-export-overlay #s4t-export-dialog .s4t-export-att-sort-box h4 { margin: 8px 0 4px !important; padding: 8px 2px 0 !important; border-top: 1px solid var(--s4t-ex-border) !important; color: var(--s4t-ex-muted) !important; font-size: 13.5px !important; font-weight: 700 !important; line-height: 1.35 !important; }
+#s4t-export-overlay #s4t-export-dialog .s4t-export-att-check { position: relative !important; display: flex !important; align-items: center !important; gap: 10px !important; box-sizing: border-box !important; min-height: 35px !important; margin: 0 0 3px !important; padding: 3px 10px !important; border: 1px solid transparent !important; border-radius: 10px !important; color: var(--s4t-ex-muted) !important; font-size: 14px !important; font-weight: 500 !important; line-height: 1.35 !important; cursor: pointer !important; transition: scale 0.2s cubic-bezier(0.16, 1, 0.3, 1), background-color 0.15s ease, border-color 0.15s ease, box-shadow 0.2s ease !important; }
+#s4t-export-overlay #s4t-export-dialog .s4t-export-att-check > span:last-child { flex: 1 1 auto !important; min-width: 0 !important; }
+#s4t-export-overlay #s4t-export-dialog .s4t-export-att-check:has(input:checked) { background: var(--s4t-ex-tile) !important; color: var(--s4t-ex-text) !important; }
+#s4t-export-overlay #s4t-export-dialog .s4t-export-att-check:is(:hover, :has(:focus-visible)) { z-index: 1 !important; scale: 1.02 !important; border-color: var(--s4t-ex-accent-border) !important; background: var(--s4t-ex-hover) !important; color: var(--s4t-ex-text) !important; box-shadow: var(--s4t-ex-lift) !important; }
+#s4t-export-overlay #s4t-export-dialog .s4t-export-att-check:active { scale: 0.99 !important; }
+#s4t-export-overlay #s4t-export-dialog .s4t-export-att-tile { display: inline-flex !important; align-items: center !important; justify-content: center !important; flex-shrink: 0 !important; width: 26px !important; height: 26px !important; border-radius: 8px !important; background: var(--s4t-ex-icon-off) !important; color: var(--s4t-ex-muted) !important; transition: background-color 0.18s ease !important; }
+#s4t-export-overlay #s4t-export-dialog .s4t-export-att-check:is(:hover, :has(input:checked)) .s4t-export-att-tile { background: var(--s4t-ex-icon) !important; color: var(--s4t-ex-text) !important; }
+#s4t-export-overlay #s4t-export-dialog .s4t-export-att-tile svg { transition: scale 0.2s cubic-bezier(0.34, 1.56, 0.64, 1), rotate 0.2s cubic-bezier(0.34, 1.56, 0.64, 1) !important; }
+#s4t-export-overlay #s4t-export-dialog .s4t-export-att-check:hover .s4t-export-att-tile svg { scale: 1.18 !important; rotate: -8deg !important; }
+#s4t-export-overlay #s4t-export-dialog .s4t-export-sort-option input { appearance: none !important; -webkit-appearance: none !important; position: relative !important; order: 1 !important; flex: 0 0 auto !important; box-sizing: border-box !important; width: 19px !important; height: 19px !important; border: 1.5px solid var(--s4t-ex-box) !important; border-radius: 50% !important; background: transparent !important; cursor: pointer !important; transition: border-width 0.16s ease, border-color 0.16s ease !important; }
+#s4t-export-overlay #s4t-export-dialog .s4t-export-sort-option input:checked { border: 6px solid var(--s4t-ex-accent) !important; background: #ffffff !important; }
+#s4t-export-overlay #s4t-export-dialog .s4t-btn-back-to-sheet { min-height: 28px !important; gap: 6px !important; padding: 2px 11px 2px 8px !important; border: 1px solid var(--s4t-ex-box) !important; border-radius: 999px !important; background: var(--s4t-ex-tile) !important; color: var(--s4t-ex-text) !important; font-size: 13.5px !important; font-weight: 600 !important; line-height: 1.3 !important; white-space: nowrap !important; transition: scale 0.18s cubic-bezier(0.34, 1.56, 0.64, 1), background-color 0.16s ease, border-color 0.16s ease !important; }
+#s4t-export-overlay #s4t-export-dialog .s4t-btn-back-to-sheet:hover { scale: 1.06 !important; border-color: var(--s4t-ex-accent) !important; background: var(--s4t-ex-hover) !important; }
+#s4t-export-overlay #s4t-export-dialog .s4t-btn-back-to-sheet:hover svg { transform: translateX(-3px) !important; }
+/* Panels as wide as in Attention filters, in the middle of this wider popup. The
+   list panel is a little wider, because it has one more button. */
+#s4t-export-overlay #s4t-export-dialog .s4t-export-att-columns { display: grid !important; flex: 1 1 0 !important; grid-template-columns: minmax(0, 1.34fr) minmax(0, 1fr) minmax(0, 1.7fr) minmax(0, 1fr) !important; grid-template-rows: minmax(0, 1fr) !important; gap: 12px !important; width: 100% !important; max-width: 1230px !important; min-height: 0 !important; margin: 0 auto !important; }
+#s4t-export-overlay #s4t-export-dialog .s4t-export-att-col { display: flex !important; flex-direction: column !important; min-width: 0 !important; min-height: 0 !important; border: 1px solid var(--s4t-ex-border) !important; border-radius: 16px !important; background: var(--s4t-ex-card) !important; box-shadow: var(--s4t-ex-card-shadow) !important; }
+#s4t-export-overlay #s4t-export-dialog .s4t-export-att-column-heading { display: flex !important; flex: 0 0 auto !important; flex-wrap: wrap !important; align-items: center !important; justify-content: space-between !important; gap: 6px !important; min-height: 46px !important; padding: 8px 14px 6px 14px !important; }
+#s4t-export-overlay #s4t-export-dialog .s4t-export-att-heading-title { display: inline-flex !important; align-items: center !important; gap: 6px !important; }
+#s4t-export-overlay #s4t-export-dialog .s4t-export-att-heading-title h4 { font-size: 15px !important; font-weight: 700 !important; line-height: 1.35 !important; }
+#s4t-export-overlay #s4t-export-dialog :is(.s4t-export-att-members, .s4t-export-att-lists, .s4t-export-att-labels) { flex: 1 1 0 !important; min-height: 0 !important; padding: 0 6px 12px 12px !important; overflow-x: hidden !important; overflow-y: auto !important; overscroll-behavior: contain !important; scrollbar-gutter: stable !important; scrollbar-width: thin !important; scrollbar-color: var(--s4t-ex-scrollbar) transparent !important; }
+#s4t-export-overlay #s4t-export-dialog .s4t-export-att-option { position: relative !important; display: flex !important; align-items: center !important; gap: 10px !important; min-height: 38px !important; margin: 0 0 4px !important; padding: 5px 10px !important; border: 1px solid transparent !important; border-radius: 10px !important; color: var(--s4t-ex-muted) !important; font-size: 14px !important; font-weight: 500 !important; line-height: 1.35 !important; overflow-wrap: anywhere !important; cursor: pointer !important; transition: scale 0.2s cubic-bezier(0.16, 1, 0.3, 1), background-color 0.15s ease, border-color 0.15s ease, box-shadow 0.2s ease !important; }
+#s4t-export-overlay #s4t-export-dialog .s4t-export-att-option:has(input:checked) { background: var(--s4t-ex-tile) !important; color: var(--s4t-ex-text) !important; }
+#s4t-export-overlay #s4t-export-dialog .s4t-export-att-option:is(:hover, :has(:focus-visible)) { z-index: 1 !important; scale: 1.02 !important; border-color: var(--s4t-ex-accent-border) !important; background: var(--s4t-ex-hover) !important; color: var(--s4t-ex-text) !important; box-shadow: var(--s4t-ex-lift) !important; }
+#s4t-export-overlay #s4t-export-dialog .s4t-export-att-option:active { scale: 0.99 !important; }
+#s4t-export-overlay #s4t-export-dialog .s4t-export-att-option em { font-style: normal !important; }
+#s4t-export-overlay #s4t-export-dialog .s4t-export-att-avatar { position: relative !important; display: inline-flex !important; align-items: center !important; justify-content: center !important; flex-shrink: 0 !important; width: 28px !important; height: 28px !important; overflow: hidden !important; border-radius: 50% !important; background: var(--s4t-ex-icon) !important; color: var(--s4t-ex-text) !important; font-size: 11.5px !important; font-weight: 700 !important; line-height: 1 !important; transition: scale 0.22s cubic-bezier(0.34, 1.56, 0.64, 1) !important; }
+#s4t-export-overlay #s4t-export-dialog .s4t-export-att-avatar img { position: absolute !important; inset: 0 !important; width: 100% !important; height: 100% !important; object-fit: cover !important; }
+#s4t-export-overlay #s4t-export-dialog .s4t-export-att-label-dot { box-sizing: border-box !important; flex: 0 0 16px !important; width: 16px !important; height: 16px !important; margin: 0 !important; border: 0 !important; border-radius: 5px !important; box-shadow: none !important; transition: scale 0.22s cubic-bezier(0.34, 1.56, 0.64, 1) !important; }
+#s4t-export-overlay #s4t-export-dialog .s4t-export-att-label-dot.s4t-label-dot-none { border: 2px dashed var(--s4t-ex-box) !important; background: transparent !important; }
+#s4t-export-overlay #s4t-export-dialog .s4t-export-att-option:hover :is(.s4t-export-att-avatar, .s4t-export-att-label-dot) { scale: 1.14 !important; }
+#s4t-export-overlay #s4t-export-dialog .s4t-export-att-note { padding: 10px 11px !important; border-radius: 10px !important; background: var(--s4t-ex-accent-soft) !important; font-size: 13.5px !important; font-weight: 500 !important; line-height: 1.4 !important; }
+#s4t-export-overlay #s4t-export-dialog .s4t-export-att-list-groups { display: inline-flex !important; gap: 6px !important; }
+#s4t-export-overlay #s4t-export-dialog .s4t-export-att-group-toggle { display: inline-flex !important; align-items: center !important; gap: 6px !important; min-height: 28px !important; padding: 2px 9px 2px 5px !important; border: 1px solid var(--s4t-ex-box) !important; border-radius: 999px !important; background: var(--s4t-ex-tile) !important; font-size: 13.5px !important; font-weight: 600 !important; line-height: 1.3 !important; white-space: nowrap !important; cursor: pointer !important; transition: scale 0.18s cubic-bezier(0.34, 1.56, 0.64, 1), background-color 0.16s ease, border-color 0.16s ease !important; }
+#s4t-export-overlay #s4t-export-dialog .s4t-export-att-group-toggle:has(input:is(:checked, :indeterminate)) { border-color: var(--s4t-ex-accent) !important; background: var(--s4t-ex-accent-soft) !important; }
+#s4t-export-overlay #s4t-export-dialog .s4t-export-att-group-toggle:hover { scale: 1.06 !important; border-color: var(--s4t-ex-accent) !important; background: var(--s4t-ex-hover) !important; }
+#s4t-export-overlay #s4t-export-dialog .s4t-export-att-group-toggle:active { scale: 0.96 !important; }
+#s4t-export-overlay #s4t-export-dialog .s4t-export-att-group-toggle:has(input:disabled) { opacity: 0.5 !important; pointer-events: none !important; }
+#s4t-export-overlay #s4t-export-dialog .s4t-att-info-icon { display: inline-flex !important; align-items: center !important; justify-content: center !important; width: 20px !important; height: 20px !important; border-radius: 6px !important; color: var(--s4t-ex-muted) !important; cursor: help !important; }
+#s4t-export-overlay #s4t-export-dialog .s4t-att-info-icon:hover { background: var(--s4t-ex-icon) !important; color: var(--s4t-ex-text) !important; }
+#s4t-export-overlay #s4t-export-dialog .s4t-att-info-icon svg { width: 15px !important; height: 15px !important; stroke-width: 1.9 !important; }
+
+/* Tick box, and the line-break switch */
+#s4t-export-overlay #s4t-export-dialog #s4t-tab-exclusions-view input[type="checkbox"] { appearance: none !important; -webkit-appearance: none !important; position: relative !important; flex: 0 0 auto !important; width: 19px !important; height: 19px !important; border: 1.5px solid var(--s4t-ex-box) !important; border-radius: 6px !important; background: transparent !important; cursor: pointer !important; transition: background-color 0.16s ease, border-color 0.16s ease !important; }
+#s4t-export-overlay #s4t-export-dialog #s4t-tab-exclusions-view .s4t-export-att-group-toggle input[type="checkbox"]:not(:checked, :indeterminate) { background: var(--s4t-ex-card) !important; }
+#s4t-export-overlay #s4t-export-dialog #s4t-tab-exclusions-view .s4t-export-att-group-toggle input[type="checkbox"] { width: 17px !important; height: 17px !important; border-radius: 5px !important; }
+#s4t-export-overlay #s4t-export-dialog #s4t-tab-exclusions-view input[type="checkbox"]::before { content: "" !important; position: absolute !important; inset: 0 !important; background: var(--s4t-ex-on-accent) !important; mask: var(--s4t-ex-tick) center / 100% no-repeat !important; transform: scale(0) !important; transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1) !important; }
+#s4t-export-overlay #s4t-export-dialog #s4t-tab-exclusions-view input[type="checkbox"]:is(:checked, :indeterminate) { border-color: var(--s4t-ex-accent) !important; background: var(--s4t-ex-accent) !important; }
+#s4t-export-overlay #s4t-export-dialog #s4t-tab-exclusions-view input[type="checkbox"]:checked::before { transform: scale(1) !important; }
+#s4t-export-overlay #s4t-export-dialog #s4t-tab-exclusions-view input[type="checkbox"]:indeterminate::before { inset: 6px 3px !important; border-radius: 1px !important; mask: none !important; transform: none !important; }
+#s4t-export-overlay #s4t-export-dialog #s4t-tab-exclusions-view #s4t-toggle-separator[type="checkbox"] { order: 1 !important; width: 34px !important; height: 20px !important; border: 0 !important; border-radius: 999px !important; background: var(--s4t-ex-switch-off) !important; }
+#s4t-export-overlay #s4t-export-dialog #s4t-tab-exclusions-view #s4t-toggle-separator[type="checkbox"]::before { inset: 2px auto auto 2px !important; width: 16px !important; height: 16px !important; border-radius: 999px !important; background: #ffffff !important; box-shadow: 0 1px 3px rgba(9, 30, 66, 0.28) !important; mask: none !important; transform: none !important; }
+#s4t-export-overlay #s4t-export-dialog #s4t-tab-exclusions-view #s4t-toggle-separator[type="checkbox"]:checked { background: var(--s4t-ex-accent) !important; }
+#s4t-export-overlay #s4t-export-dialog #s4t-tab-exclusions-view #s4t-toggle-separator[type="checkbox"]:checked::before { transform: translateX(14px) !important; }
+
+/* All column headers are as tall as the tallest one. */
+#s4t-export-overlay #s4t-export-dialog :is(.s4t-sheet-th, .s4t-sheet-th-add) { height: 1px !important; }
+#s4t-export-overlay #s4t-export-dialog .s4t-sheet-th-card { height: 100% !important; }
+
+/* Preview card, and the card that asks to refresh the preview */
+#s4t-export-overlay #s4t-export-dialog :is(.s4t-sheet-preview-cta-card, .s4t-dirty-dark-card) { box-sizing: border-box !important; width: 400px !important; max-width: calc(100vw - 80px) !important; padding: 28px 30px 26px !important; gap: 8px !important; border: 1px solid var(--s4t-ex-border) !important; border-radius: 18px !important; background: color-mix(in srgb, var(--s4t-ex-card) 90%, transparent) !important; box-shadow: 0 20px 50px rgba(9, 30, 66, 0.28) !important; color: var(--s4t-ex-text) !important; font-family: var(--s4t-font-family, system-ui, sans-serif) !important; }
+#s4t-export-overlay #s4t-export-dialog :is(.s4t-sheet-preview-cta-card, .s4t-dirty-dark-card) * { font-family: inherit !important; }
+#s4t-export-overlay #s4t-export-dialog :is(.s4t-sheet-preview-cta-card, .s4t-dirty-dark-card) :is(.s4t-sheet-preview-cta-icon, .s4t-dirty-icon) { display: inline-flex !important; align-items: center !important; justify-content: center !important; width: 54px !important; height: 54px !important; margin-bottom: 6px !important; border-radius: 16px !important; background: var(--s4t-ex-accent-soft) !important; color: var(--s4t-ex-accent) !important; line-height: 1 !important; }
+#s4t-export-overlay #s4t-export-dialog :is(.s4t-sheet-preview-cta-card, .s4t-dirty-dark-card) svg { transition: scale 0.22s cubic-bezier(0.34, 1.56, 0.64, 1), rotate 0.22s cubic-bezier(0.34, 1.56, 0.64, 1) !important; }
+#s4t-export-overlay #s4t-export-dialog :is(.s4t-sheet-preview-cta-card, .s4t-dirty-dark-card):hover :is(.s4t-sheet-preview-cta-icon, .s4t-dirty-icon) svg { scale: 1.12 !important; rotate: -6deg !important; }
+#s4t-export-overlay #s4t-export-dialog :is(.s4t-sheet-preview-cta-card, .s4t-dirty-dark-card) :is(.s4t-sheet-preview-cta-title, .s4t-dirty-title) { color: var(--s4t-ex-text) !important; font-size: 17px !important; font-weight: 700 !important; line-height: 1.35 !important; text-wrap: balance !important; }
+#s4t-export-overlay #s4t-export-dialog :is(.s4t-sheet-preview-cta-card, .s4t-dirty-dark-card) .s4t-sheet-preview-cta-text { margin: 0 !important; color: var(--s4t-ex-muted) !important; font-size: 14px !important; line-height: 1.5 !important; text-wrap: balance !important; }
+#s4t-export-overlay #s4t-export-dialog :is(.s4t-sheet-preview-cta-card, .s4t-dirty-dark-card) :is(.s4t-btn-generate-preview, .s4t-dirty-refresh-btn) { display: inline-flex !important; align-items: center !important; justify-content: center !important; gap: 8px !important; height: 42px !important; margin: 10px 0 0 !important; padding: 0 18px !important; border: 1px solid transparent !important; border-radius: 12px !important; background: #0f766e !important; box-shadow: none !important; color: #ffffff !important; font-size: 14px !important; font-weight: 600 !important; transition: scale 0.18s cubic-bezier(0.34, 1.56, 0.64, 1), background-color 0.16s ease !important; }
+#s4t-export-overlay #s4t-export-dialog :is(.s4t-sheet-preview-cta-card, .s4t-dirty-dark-card) :is(.s4t-btn-generate-preview, .s4t-dirty-refresh-btn):hover { scale: 1.04 !important; background: color-mix(in srgb, #0f766e 88%, #ffffff) !important; }
+#s4t-export-overlay #s4t-export-dialog :is(.s4t-sheet-preview-cta-card, .s4t-dirty-dark-card) :is(.s4t-btn-generate-preview, .s4t-dirty-refresh-btn):active { scale: 0.97 !important; }
+#s4t-export-overlay #s4t-export-dialog :is(.s4t-sheet-preview-cta-card, .s4t-dirty-dark-card) :is(.s4t-btn-generate-preview, .s4t-dirty-refresh-btn):hover svg { scale: 1.18 !important; }
+#s4t-export-overlay #s4t-export-dialog :is(.s4t-sheet-preview-cta-card, .s4t-dirty-dark-card) :is(.s4t-btn-generate-preview, .s4t-dirty-refresh-btn):focus-visible { outline: 2px solid var(--s4t-ex-accent) !important; outline-offset: 2px !important; }
+
+/* Guide callouts: the same bubble as the hover tooltips (.s4t-tip-modern). Their
+   places, lines and spotlights come from the guide itself. */
+#s4t-export-overlay #s4t-export-dialog .s4t-cloud-tooltip { border: 0 !important; background: #172b4d !important; box-shadow: 0 8px 24px rgba(9, 30, 66, 0.28) !important; color: #ffffff !important; font-family: var(--s4t-font-family, system-ui, sans-serif) !important; text-align: center !important; text-wrap: pretty !important; animation: s4t-export-bubble 0.24s cubic-bezier(0.34, 1.56, 0.64, 1) !important; }
+#s4t-export-overlay #s4t-export-dialog .s4t-cloud-header { justify-content: center !important; margin-bottom: 2px !important; }
+#s4t-export-overlay #s4t-export-dialog .s4t-cloud-title { color: #5eead4 !important; font-size: 13.5px !important; line-height: 1.35 !important; }
+#s4t-export-overlay #s4t-export-dialog .s4t-cloud-desc { color: inherit !important; font-size: 13px !important; font-weight: 500 !important; }
+:is([data-color-mode="dark"], [data-theme="dark"], .theme-dark, .dark-theme) #s4t-export-overlay #s4t-export-dialog .s4t-cloud-tooltip { background: #e6edf3 !important; color: #101214 !important; }
+:is([data-color-mode="dark"], [data-theme="dark"], .theme-dark, .dark-theme) #s4t-export-overlay #s4t-export-dialog .s4t-cloud-title { color: #0f665f !important; }
+:is([data-color-mode="dark"], [data-theme="dark"], .theme-dark, .dark-theme) #s4t-export-overlay #s4t-export-dialog .s4t-cloud-desc { color: inherit !important; }
+
+@keyframes s4t-export-bubble { from { transform: translateY(6px) scale(0.94); opacity: 0; } }
+@keyframes s4t-export-drop { from { transform: translateY(-7px); opacity: 0; } }
+@keyframes s4t-export-drop-again { from { transform: translateY(-7px); opacity: 0; } }
+
+@media (max-width: 1240px) {
+    #s4t-export-overlay #s4t-export-dialog .s4t-export-board-tag { max-width: 200px !important; }
+}
+@media (max-width: 1080px) {
+    #s4t-export-overlay #s4t-export-dialog .s4t-export-header { flex-wrap: wrap !important; gap: 9px 12px !important; padding-left: 14px !important; }
+    #s4t-export-overlay #s4t-export-dialog .s4t-export-header-actions { flex: 1 1 auto !important; justify-content: flex-end !important; }
+    #s4t-export-overlay #s4t-export-dialog .s4t-export-att-columns { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; grid-template-rows: repeat(2, minmax(0, 1fr)) !important; }
+}
+@media (max-width: 800px) {
+    #s4t-export-overlay #s4t-export-dialog .s4t-export-title-row { flex-wrap: wrap !important; gap: 8px !important; }
+    /* One column: the panels scroll together */
+    #s4t-export-overlay #s4t-export-dialog .s4t-export-att-columns { grid-template-columns: minmax(0, 1fr) !important; grid-template-rows: repeat(4, 340px) !important; overflow-y: auto !important; }
+}
+@media (max-width: 560px) {
+    #s4t-export-overlay #s4t-export-dialog .s4t-export-brand { display: none !important; }
+    #s4t-export-overlay #s4t-export-dialog .s4t-export-header { padding: 10px !important; }
+    #s4t-export-overlay #s4t-export-dialog .s4t-export-header-actions { justify-content: flex-start !important; gap: 6px !important; }
+    #s4t-export-overlay #s4t-export-dialog .s4t-export-header-actions .s4t-btn { gap: 5px !important; padding: 0 8px !important; }
+    #s4t-export-overlay #s4t-export-dialog .s4t-export-board-tag { max-width: 150px !important; padding: 4px 10px !important; font-size: 13.5px !important; }
+}
+@media (prefers-reduced-motion: reduce) {
+    #s4t-export-overlay #s4t-export-dialog#s4t-export-dialog :is(.s4t-cloud-tooltip, .s4t-sheet-preview-cta-card, .s4t-dirty-dark-card) { animation: none !important; }
+    #s4t-export-overlay #s4t-export-dialog#s4t-export-dialog :is(.s4t-sheet-preview-cta-card, .s4t-dirty-dark-card) * { scale: none !important; rotate: none !important; transition: none !important; }
+    #s4t-export-overlay #s4t-export-dialog#s4t-export-dialog#s4t-export-dialog :where(.s4t-export-header, #s4t-tab-exclusions-view) *, #s4t-export-overlay #s4t-export-dialog#s4t-export-dialog#s4t-export-dialog :where(.s4t-export-header, #s4t-tab-exclusions-view) *::before { animation: none !important; transition: none !important; }
+    #s4t-export-overlay #s4t-export-dialog#s4t-export-dialog#s4t-export-dialog :where(.s4t-export-header, #s4t-tab-exclusions-view) :is(button, label, span, svg) { scale: none !important; rotate: none !important; }
+    #s4t-export-overlay #s4t-export-dialog#s4t-export-dialog#s4t-export-dialog :where(.s4t-export-header, #s4t-tab-exclusions-view) button:is(:hover, :active) :is(svg, .s4t-export-arrow) { transform: none !important; }
+}
