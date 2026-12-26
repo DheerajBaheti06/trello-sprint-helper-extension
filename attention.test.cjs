@@ -580,6 +580,28 @@ test('Attention evaluator uses the list name and refreshes when the limit change
     assert.equal(evaluate(board, {...options, selected:['largeCards'], largePoints:'2'}).count, 1);
 });
 
+test('a card moved on the board is judged by its new list without a refresh', () => {
+    const cardNode = shortLink => ({matches: () => true, getAttribute: () => '/c/' + shortLink + '/task'});
+    const listNode = (id, title, cards) => ({
+        closest: () => id && {getAttribute: () => id}, getAttribute: () => null, querySelectorAll: () => cards.map(cardNode),
+        querySelector: () => ({value: title, cloneNode: () => ({querySelectorAll: () => []})})
+    });
+    const run = lists => {
+        const board = vm.createContext({
+            S4T_LIST_SEL: '', S4T_CARD_SEL: '', document: {querySelectorAll: () => lists}, evaluateAttention: 'old',
+            s4tAttentionNormalizeName: context.s4tAttentionNormalizeName, s4tCreateAttentionEvaluator: () => 'new',
+            data: {lists: [{id:'todo',name:'Todo'},{id:'done',name:'Done'},{id:'x1',name:'Same'},{id:'x2',name:'Same'}], cards: [{shortLink:'a',idList:'todo'},{shortLink:'b',idList:'todo'}]}
+        });
+        vm.runInContext(main.slice(main.indexOf('    function liveListId('), main.indexOf('    function attentionResult()')) + ';followMovedCards();', board);
+        return [...board.data.cards.map(c => c.idList), board.evaluateAttention];
+    };
+    assert.deepEqual(run([listNode('todo','',['a','b']), listNode('done','',[])]), ['todo','todo','old'], 'Nothing moved: results stay cached');
+    assert.deepEqual(run([listNode('todo','',['b']), listNode('done','',['a'])]), ['done','todo','new'], 'By list id');
+    assert.deepEqual(run([listNode(null,'Todo',['b']), listNode(null,' DONE ',['a'])]), ['done','todo','new'], 'By list name');
+    assert.deepEqual(run([listNode(null,'Same',['a']), listNode(null,'Unknown',['b'])]), ['todo','todo','old'], 'Unclear lists change nothing');
+    assert.deepEqual(run([listNode('todo','',['a']), listNode('done','',['a'])]), ['todo','todo','old'], 'A card shown twice changes nothing');
+});
+
 test('required comments match H1-H3 headings, not prose, code, or H4', () => {
     const headings = context.s4tCommentHeadings('# TECH Design\n## **Test Cases:**\n### Branch ###\n#### Other\nTech Design in prose\n```md\n# Fake\n```\n> # Quoted');
     assert.deepEqual(Array.from(headings), ['tech design','test cases','branch']);

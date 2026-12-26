@@ -165,6 +165,10 @@ test('Description column shows the description as the card does, without Markdow
         assert.equal(extract('C:\\\\dir'), 'C:\\dir', 'A backslash that the card shows stays');
         assert.equal(extract(''), '');
         assert.equal(extract(undefined), '');
+        // Risk and Resolution are read from the same text.
+        const comments = desc => ['c_risk', 'c_resolution'].map(id => cardExport.s4tGetEffectiveCellValue({ id: 'c1', desc }, { id, header: '', source: 'blank' }, {}));
+        assert.deepEqual(comments('**Risk:** Low \\- vendor\\_api\n**Resolution:** Fix\\!'), ['Low - vendor_api', 'Fix!']);
+        assert.deepEqual(comments('- **Risk**: High\n- Nothing else'), ['High', 'None']);
         // A formula hidden behind a backslash or an entity must still be neutralized.
         assert.ok(csv('\\=1+1').includes('"\'=1+1"'));
         assert.ok(csv('&#61;1+1').includes('"\'=1+1"'));

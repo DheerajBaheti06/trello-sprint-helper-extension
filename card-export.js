@@ -206,6 +206,11 @@
         return /\b(done|finished|completed|shipped|released|closed|resolved|deploy(ed)?)\b/i.test(name);
     }
 
+    // As the card shows it, like Quick View's copy button, not Trello's Markdown source.
+    function descriptionText(card) {
+        return (typeof s4tCardPeek !== 'undefined' && s4tCardPeek.descriptionText(card.desc)) || card.desc || '';
+    }
+
     function s4tExtractFieldValue(card, sourceKey, lookup) {
         if (!card || !sourceKey) return '';
         var listsById = (lookup && lookup.listsById) || new Map();
@@ -315,8 +320,8 @@
                 var isDone = card.dueComplete || (targetList && isDoneList(targetList.name));
                 return isDone ? 'Done' : 'In Progress';
             }
-            case 'desc': { // As the card shows it, like Quick View's copy button, not Trello's Markdown source.
-                return (typeof s4tCardPeek !== 'undefined' && s4tCardPeek.descriptionText(card.desc)) || card.desc || '';
+            case 'desc': {
+                return descriptionText(card);
             }
             case 'url': {
                 if (card.shortUrl) return card.shortUrl;
@@ -496,16 +501,14 @@
         // 3. Fallbacks and defaults
         // Risk (Comments) (c_risk)
         if (colId === 'c_risk' || hNorm.includes('risk')) {
-            var desc = card.desc || '';
-            var riskMatch = desc.match(/risk\s*[:=]\s*([^\r\n]+)/i);
+            var riskMatch = descriptionText(card).match(/risk\s*[:=]\s*([^\r\n]+)/i);
             if (riskMatch && riskMatch[1].trim()) return riskMatch[1].trim();
             return 'None';
         }
 
         // Resolution (Comments) (c_resolution)
         if (colId === 'c_resolution' || hNorm.includes('resolution')) {
-            var desc2 = card.desc || '';
-            var resMatch = desc2.match(/resolution\s*[:=]\s*([^\r\n]+)/i);
+            var resMatch = descriptionText(card).match(/resolution\s*[:=]\s*([^\r\n]+)/i);
             if (resMatch && resMatch[1].trim()) return resMatch[1].trim();
             return 'None';
         }
