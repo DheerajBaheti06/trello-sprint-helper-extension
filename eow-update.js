@@ -364,7 +364,11 @@ var s4tOpenEow = (function() {
         header.find('.s4t-feature-title').append(s4tFeatureHelp("EOW Update", "Create a member’s weekly Slack update.", "• Current or previous week\n• Member and Exclude lists selection\n• Editable title, dates and categories\n• Add tasks and drag to reorder\n• Category / task points\n• Editable Slack preview and copy", "Current board only. Cards match the week by due date, activity, creation or dated comments. Drafts save locally.", "Choose a member and week, review tasks and categories, edit the preview, then copy it."));
         $('<span data-eow-sources>').text(sources.map(function(source){return source.name;}).join(' + ')).insertAfter(header.find('.s4t-feature-title'));
         button('','Refresh board data',fetchData).attr('data-eow-refresh','').html(s4tRefreshIcon()).appendTo(header);
-        button('','Reset draft from board cards',function() { if(!draft || !window.confirm('Replace this draft with the board cards?'))return; generate(); render(); }).attr('data-eow-reset','').html(icons.reset + '<span>Reset</span>').appendTo(overlay.find('.s4t-eow-footer'));
+        button('','Reset draft from board cards',function() {
+            if(!draft)return;
+            var current=overlay;
+            s4tConfirm({title:'Reset this draft',question:'Replace this draft with the board cards?',note:'Your changes to this draft will be lost.',action:'Reset'},function() { if(overlay!==current)return; generate(); render(); });
+        }).attr('data-eow-reset','').html(icons.reset + '<span>Reset</span>').appendTo(overlay.find('.s4t-eow-footer'));
         button('','Copy EOW update',function() {
             if(!draft)return;
             var current=overlay, action=$(this);

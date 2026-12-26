@@ -214,8 +214,8 @@ var s4tPreferences = (function () {
             tip.textContent = note.textContent;
             var box = tipHost.getBoundingClientRect(), width = tip.offsetWidth, height = tip.offsetHeight, center = box.left + box.width / 2;
             var left = Math.max(8, Math.min(center - width / 2, window.innerWidth - width - 8)), below = box.top - height - 10 < 8;
-            tip.style.left = left + 'px';
-            tip.style.top = (below ? box.bottom + 10 : box.top - height - 10) + 'px';
+            tip.style.left = Math.round(left) + 'px';
+            tip.style.top = Math.round(below ? box.bottom + 10 : box.top - height - 10) + 'px';
             tip.style.setProperty('--s4t-pref-tip-arrow', (center - left) + 'px');
             tip.classList.toggle('is-below', below);
             tip.classList.add('is-visible');
@@ -302,7 +302,21 @@ var s4tPreferences = (function () {
             sheetsBtn.className = 's4t-preferences-sheets-btn';
             sheetsBtn.innerHTML = '<span class="s4t-preferences-sheets-spinner" aria-hidden="true"></span><span class="s4t-preferences-sheets-btn-text">Verify & Save</span>';
 
-            sheetsRow.append(sheetsInput, sheetsBtn);
+            function sheetsAction(text, title, run) {
+                var button = document.createElement('button');
+                button.type = 'button'; button.textContent = text; button.title = title; button.onclick = run;
+                return button;
+            }
+            // Once verified, the URL itself is not shown: it can only be replaced (Update) or removed (Revoke).
+            var updating = false;
+            var updateBtn = sheetsAction('Update', 'Replace the saved URL with a new one.', function () { updating = true; sheetsInput.value = ''; updateButtonState(); sheetsInput.focus(); });
+            var revokeBtn = sheetsAction('Revoke', 'Remove the saved URL and turn off Push to Sheets.', function (event) {
+                if (event.detail > 1) return; // Second click of a double click on the button that was here before.
+                clearSheetsUrl(); sheetsInput.focus();
+            });
+            var cancelBtn = sheetsAction('Cancel', 'Keep the saved URL.', function () { updating = false; updateButtonState(); updateBtn.focus(); });
+            revokeBtn.className = 's4t-pref-sheets-revoke';
+            sheetsRow.append(sheetsInput, sheetsBtn, cancelBtn, updateBtn, revokeBtn);
 
             var sheetsStatus = document.createElement('div');
             sheetsStatus.className = 's4t-preferences-sheets-status';
@@ -328,14 +342,26 @@ var s4tPreferences = (function () {
             }
 
             function updateButtonState() {
-                var curVal = sheetsInput.value.trim();
-                if (isSavedVerified && curVal === savedDeploymentId) {
-                    sheetsBtn.disabled = true;
-                    sheetsBtn.title = 'Webhook URL is already verified and active.';
+                var curVal = sheetsInput.value.trim(), busy = sheetsBtn.classList.contains('is-busy'), verified = isSavedVerified && !updating;
+                sheetsLabel.classList.toggle('is-verified', verified);
+                sheetsInput.hidden = sheetsBtn.hidden = verified; updateBtn.hidden = revokeBtn.hidden = !verified;
+                cancelBtn.hidden = !updating;
+                if (busy) return;
+                if (verified) {
                     sheetsBadge.className = 's4t-pref-sheets-badge is-verified';
                     sheetsBadge.textContent = 'Verified';
                     sheetsStatus.className = 's4t-preferences-sheets-status s4t-pref-status-success';
                     sheetsStatus.innerHTML = '<span>✓</span> Webhook URL is verified and active. Push to Sheets is enabled in Members Burndown.';
+                    sheetsStatus.style.display = 'flex';
+                    return;
+                }
+                if (updating) {
+                    sheetsBtn.disabled = !curVal;
+                    sheetsBtn.title = '';
+                    sheetsBadge.className = 's4t-pref-sheets-badge ' + (curVal ? 'is-pending' : 'is-verified');
+                    sheetsBadge.textContent = curVal ? 'Unsaved' : 'Verified';
+                    sheetsStatus.className = 's4t-preferences-sheets-status s4t-pref-status-neutral';
+                    sheetsStatus.innerHTML = '<span>ℹ️</span> The saved URL stays active until the new one is verified.';
                     sheetsStatus.style.display = 'flex';
                     return;
                 }
@@ -361,49 +387,39 @@ var s4tPreferences = (function () {
                 sheetsBtn.title = '';
                 sheetsBadge.className = 's4t-pref-sheets-badge is-pending';
                 sheetsBadge.textContent = 'Unsaved';
-                if (isSavedVerified && curVal !== savedDeploymentId) {
-                    sheetsStatus.className = 's4t-preferences-sheets-status s4t-pref-status-neutral';
-                    sheetsStatus.innerHTML = '<span>ℹ️</span> Webhook URL changed. Click Verify & Save to test connection.';
-                    sheetsStatus.style.display = 'flex';
-                }
             }
 
             var sheetsHelp = document.createElement('small');
             sheetsHelp.textContent = 'Enter your Google Apps Script Deployment ID or Webhook URL. It is verified before saving to enable Push to Sheets.';
 
+            function clearSheetsUrl() {
+                save(Object.assign({}, values, { sheetsDeploymentId: '', sheetsVerified: false }));
+                s4tSaveSheetsDeploymentId(''); // Also forgets the URL the push popup keeps in memory.
+                savedDeploymentId = ''; isSavedVerified = false; sheetsInput.value = '';
+                setStatus('Google Sheets URL removed.');
+                document.dispatchEvent(new Event('s4t-sheets-verified-changed'));
+                updateButtonState();
+            }
+
             function runVerification() {
                 if (sheetsBtn.disabled) return;
                 var val = sheetsInput.value.trim();
                 if (!val) {
-                    var next = Object.assign({}, values, { sheetsDeploymentId: '', sheetsVerified: false });
-                    save(next);
-                    savedDeploymentId = '';
-                    isSavedVerified = false;
-                    try {
-                        localStorage.removeItem('s4t_sheets_deployment_id');
-                        localStorage.removeItem('s4t_sheets_verified');
-                    } catch (_) {}
-                    if (typeof chrome !== 'undefined' && chrome.storage && chrome.storage.sync) {
-                        chrome.storage.sync.remove(['s4t_sheets_deployment_id', 'sheetsDeploymentId', 's4t_sheets_verified']);
-                    }
-                    sheetsStatus.className = 's4t-preferences-sheets-status s4t-pref-status-neutral';
-                    sheetsStatus.innerHTML = '<span>ℹ️</span> Webhook URL cleared. Push to Sheets is disabled.';
-                    sheetsStatus.style.display = 'flex';
-                    setStatus('Google Sheets URL cleared.');
-                    document.dispatchEvent(new Event('s4t-sheets-verified-changed'));
-                    updateButtonState();
+                    if (!updating) clearSheetsUrl();
                     return;
                 }
 
                 if (isSavedVerified && val === savedDeploymentId) {
+                    updating = false;
                     updateButtonState();
+                    updateBtn.focus();
                     return;
                 }
 
                 var normalizedKey = normalizeWebhookUrl(val);
 
                 function applyVerifiedResult(res, fromCache) {
-                    sheetsBtn.disabled = false;
+                    sheetsBtn.disabled = cancelBtn.disabled = false;
                     sheetsBtn.classList.remove('is-busy');
                     sheetsBtn.querySelector('.s4t-preferences-sheets-btn-text').textContent = 'Verify & Save';
 
@@ -412,6 +428,7 @@ var s4tPreferences = (function () {
                         save(next);
                         savedDeploymentId = val;
                         isSavedVerified = true;
+                        updating = false;
                         try {
                             localStorage.setItem('s4t_sheets_deployment_id', val);
                             localStorage.setItem('s4t_sheets_verified', 'true');
@@ -428,7 +445,9 @@ var s4tPreferences = (function () {
                         sheetsStatus.style.display = 'flex';
                         setStatus('Google Sheets Webhook verified & saved.');
                         document.dispatchEvent(new Event('s4t-sheets-verified-changed'));
+                        var hadFocus = sheetsRow.contains(document.activeElement) || document.activeElement === document.body;
                         updateButtonState();
+                        if (hadFocus) updateBtn.focus(); // The field and its button are hidden now; keep the keyboard inside Settings.
                     } else {
                         var errReason = (res && res.message) || 'Could not reach webhook endpoint.';
                         sheetsBadge.className = 's4t-pref-sheets-badge is-error';
@@ -448,7 +467,7 @@ var s4tPreferences = (function () {
                     }
                 }
 
-                sheetsBtn.disabled = true;
+                sheetsBtn.disabled = cancelBtn.disabled = true;
                 sheetsBtn.classList.add('is-busy');
                 sheetsBtn.querySelector('.s4t-preferences-sheets-btn-text').textContent = 'Verifying…';
                 sheetsStatus.className = 's4t-preferences-sheets-status s4t-pref-status-loading';
@@ -504,8 +523,6 @@ var s4tPreferences = (function () {
                 }
             };
             sheetsInput.addEventListener('input', updateButtonState);
-            sheetsInput.addEventListener('keyup', updateButtonState);
-            sheetsInput.addEventListener('change', updateButtonState);
 
             updateButtonState();
 
@@ -599,6 +616,7 @@ var s4tPreferences = (function () {
         enabled: enabled,
         open: open,
         fontFamily: fontFamily,
+        icon: function (id) { return featureIcons[id] || ''; },
         sheetsDeploymentId: function () { return values.sheetsDeploymentId || ''; },
         isSheetsVerified: function () {
             return !!(values.sheetsDeploymentId && (values.sheetsVerified || (typeof localStorage !== 'undefined' && localStorage.getItem('s4t_sheets_verified') === 'true')));

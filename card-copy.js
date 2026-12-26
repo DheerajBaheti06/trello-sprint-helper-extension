@@ -159,6 +159,10 @@ document.addEventListener('s4t-card-success',function(event){s4tCardToast(event.
     function commentPayload(source){
         var clone=source.cloneNode(true);
         clone.querySelectorAll('.s4t-comment-copy-dock,.s4t-card-copy,button,input,textarea,script,style,iframe,object,embed').forEach(function(node){node.remove();});
+        // Links are copied as their URL, not as the name shown on the card.
+        clone.querySelectorAll('[data-card-url],a[href^="http"]').forEach(function(node){
+            var link=document.createElement('a');link.href=link.textContent=node.getAttribute('data-card-url')||node.getAttribute('href');node.replaceWith(link);
+        });
         clone.querySelectorAll('*').forEach(function(node){
             Array.from(node.attributes).forEach(function(attr){
                 if(!/^(href|src|alt|title|colspan|rowspan|style)$/.test(attr.name))node.removeAttribute(attr.name);

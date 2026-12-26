@@ -104,7 +104,7 @@ color-scheme:light;position:fixed;inset:0;z-index:2147483600;display:grid;place-
 --s4t-chart-scrim:rgba(0,0,0,.66);--s4t-chart-band:color-mix(in srgb,#0f766e 62%,#101214);--s4t-chart-band-well:rgba(0,0,0,.28);--s4t-chart-band-line:rgba(255,255,255,.18);
 --s4t-chart-canvas:#181c20;--s4t-chart-card:#22272b;--s4t-chart-tile:#2e353b;--s4t-chart-skeleton:#2e353b;--s4t-chart-border:#343d46;--s4t-chart-text:#e6edf3;--s4t-chart-muted:#9fadbc;
 --s4t-chart-accent:#14b8a6;--s4t-chart-accent-soft:rgba(20,184,166,.14);--s4t-chart-accent-border:rgba(20,184,166,.30);--s4t-chart-danger:#f87171;--s4t-chart-danger-soft:rgba(248,113,113,.10);
---s4t-chart-tip-bg:#e6edf3;--s4t-chart-tip-text:#101214;--s4t-chart-scrollbar:rgba(255,255,255,.18);--s4t-chart-shadow:0 28px 72px rgba(0,0,0,.72),0 0 0 1px #343d46;--s4t-chart-card-shadow:0 1px 2px rgba(0,0,0,.32);color-scheme:dark}
+--s4t-chart-tip-bg:#e6edf3;--s4t-chart-tip-text:#000;--s4t-chart-scrollbar:rgba(255,255,255,.18);--s4t-chart-shadow:0 28px 72px rgba(0,0,0,.72),0 0 0 1px #343d46;--s4t-chart-card-shadow:0 1px 2px rgba(0,0,0,.32);color-scheme:dark}
 
 .s4t-chart-dialog{box-sizing:border-box;width:min(960px,94vw);height:min(660px,94vw,92vh);position:relative;display:flex;flex-direction:column;overflow:hidden;background:var(--s4t-chart-canvas);color:var(--s4t-chart-text);border:0;border-radius:20px;box-shadow:var(--s4t-chart-shadow);font:14px/1.4 var(--s4t-font-family, system-ui, sans-serif);animation:s4t-chart-open .26s cubic-bezier(.16,1,.3,1) both}
 .s4t-chart-dialog button{box-sizing:border-box;min-height:0;margin:0;padding:0;border:0;border-radius:8px;background:transparent;color:inherit;box-shadow:none;font:inherit;cursor:pointer;transition:background-color .15s ease,border-color .15s ease,color .15s ease,transform .16s cubic-bezier(.16,1,.3,1)}
@@ -191,7 +191,7 @@ color-scheme:light;position:fixed;inset:0;z-index:2147483600;display:grid;place-
 
 /* Copy message and the shared tooltip */
 .s4t-chart-copy-status{position:absolute;z-index:5;bottom:14px;left:50%;transform:translateX(-50%);box-sizing:border-box;width:max-content;max-width:90%;padding:7px 14px;border-radius:999px;background:var(--s4t-chart-tip-bg);color:var(--s4t-chart-tip-text);box-shadow:0 6px 20px rgba(9,30,66,.28);font-size:12.5px;font-weight:600;pointer-events:none;animation:s4t-chart-fade .16s ease-out}.s4t-chart-copy-status:empty{display:none}
-.s4t-chart-tip{position:fixed;z-index:6;top:0;left:0;box-sizing:border-box;width:max-content;max-width:min(260px,calc(100vw - 16px));padding:6px 10px;border-radius:8px;background:var(--s4t-chart-tip-bg);color:var(--s4t-chart-tip-text);font:500 12px/1.4 var(--s4t-font-family, system-ui, sans-serif);opacity:0;visibility:hidden;pointer-events:none;transition:opacity .14s ease,visibility .14s}
+.s4t-chart-tip{position:fixed;z-index:6;top:0;left:0;box-sizing:border-box;width:max-content;max-width:min(280px,calc(100vw - 16px));padding:6px 10px;border-radius:8px;background:var(--s4t-chart-tip-bg);color:var(--s4t-chart-tip-text);font:600 14px/1.4 var(--s4t-font-family, system-ui, sans-serif);opacity:0;visibility:hidden;pointer-events:none;transition:opacity .14s ease,visibility .14s}
 .s4t-chart-tip.is-visible{opacity:1;visibility:visible;transition:opacity .14s ease,transform .2s cubic-bezier(.16,1,.3,1)}
 
 /* Pop-out window */

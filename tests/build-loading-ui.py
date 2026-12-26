@@ -3,7 +3,7 @@ root = Path(__file__).resolve().parent.parent
 source = (root / 'sprint-helper.js').read_text()
 helpers = source[source.index('function updateModalContent('):source.index('function hideMembersBurndown(')]
 modal = source[source.index('function renderMembersHtml('):source.index('function showBurndown(')]
-cards = source[source.index('/* Cards List:'):source.index('/* Shared tooltips')]
+cards = source[source.index('// Group selected cards only'):source.index('/* Shared tooltips')]
 setup = '''
 window.failures=[];window.addEventListener('error',e=>failures.push(e.message));
 window.requestAnimationFrame=callback=>setTimeout(()=>callback(performance.now()),16);
@@ -27,7 +27,7 @@ const editor=document.getElementById('missing-slack-preview-rich');editor.textCo
 document.querySelector('[data-cards-tab="cards"]').click();const pane=document.querySelector('[data-cards-pane="cards"]'),before=pane.getBoundingClientRect().height;
 document.querySelector('[data-cards-resync]').click();check(busy('.s4t-cards-items'),'cards refresh skeleton');check(pane.getBoundingClientRect().height===before,'cards refresh dimensions stable');check(document.querySelector('[data-cards-copy]').disabled,'copy disabled while loading');cardLoads.shift()(null,board);check(editor.textContent==='My edited Slack draft','manual draft preserved');
 document.querySelector('[data-cards-resync]').click();cardLoads.shift()(new Error('offline'));check(!busy('.s4t-cards-items')&&!busy('[data-cards-pane="preview"]'),'error clears both skeletons');check(editor.textContent==='My edited Slack draft','error preserves draft');check(!document.querySelector('[data-cards-copy]').disabled,'actions restored after failure');
-document.querySelector('[data-cards-tab="preview"]').click();window.confirm=()=>true;document.querySelector('[data-cards-resync]').click();check(busy('[data-cards-pane="preview"]'),'preview rebuild skeleton');await wait();check(!busy('[data-cards-pane="preview"]'),'rebuild clears skeleton');check(editor.textContent.includes('Improve search'),'rebuilt preview ready');
+document.querySelector('[data-cards-tab="preview"]').click();document.querySelector('[data-cards-resync]').click();document.querySelector('#s4t-confirm [value="yes"]').click();check(busy('[data-cards-pane="preview"]'),'preview rebuild skeleton');await wait();check(!busy('[data-cards-pane="preview"]'),'rebuild clears skeleton');check(editor.textContent.includes('Improve search'),'rebuilt preview ready');
 const element=document.createElement('div');element.setAttribute('inert','');document.body.append(element);s4tSetSkeleton(element,true);s4tSetSkeleton(element,false);check(element.hasAttribute('inert'),'preexisting inert state retained');element.remove();
 document.querySelector('[aria-label="Close Cards List"]').click();showMembersBurndown();
 } catch(error){failures.push(error.message);}

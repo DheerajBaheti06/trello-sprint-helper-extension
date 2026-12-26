@@ -153,6 +153,26 @@ test('s4tFilterAndSortCards respects list, member, label exclusions and Not Sure
     assert.deepEqual(res5.map(c => c.id), ['2', '1', '4']); // 8 pts, 3 pts, 2 pts
 });
 
+test('Description column shows the description as the card does, without Markdown backslashes', () => {
+    const extract = desc => cardExport.s4tExtractFieldValue({ id: 'c1', desc }, 'desc', {});
+    const columns = [{ id: 'c1', header: 'Description', source: 'desc' }];
+    const csv = desc => cardExport.s4tBuildExportCsv(columns, [{ id: 'c1', name: 'Card', desc }], {});
+
+    global.s4tCardPeek = require('../card-peek.js');
+    try {
+        assert.equal(extract('\\*\\*Cancelled Cheque (\\*\\*update)\n\n1\\. **Bold** and customer\\_id'), '**Cancelled Cheque (**update)\n1. Bold and customer_id');
+        assert.equal(extract('See [the sheet](https://example.com/a)'), 'See https://example.com/a', 'Links are written as their URL');
+        assert.equal(extract('C:\\\\dir'), 'C:\\dir', 'A backslash that the card shows stays');
+        assert.equal(extract(''), '');
+        assert.equal(extract(undefined), '');
+        // A formula hidden behind a backslash or an entity must still be neutralized.
+        assert.ok(csv('\\=1+1').includes('"\'=1+1"'));
+        assert.ok(csv('&#61;1+1').includes('"\'=1+1"'));
+    } finally {
+        delete global.s4tCardPeek;
+    }
+});
+
 test('s4tBuildExportCsv generates valid RFC-4180 CSV with UTF-8 BOM and formula neutralization', () => {
     const columns = [
         { id: 'c1', header: 'Area', source: 'list' },
@@ -440,7 +460,6 @@ test('card-export UI: aligns with extension standards (s4tFeatureHelp, overlay z
     assert.ok(css.includes('animation: s4tFadeIn'), 'Overlay must use standard s4tFadeIn animation');
     assert.ok(css.includes('var(--ds-surface-overlay'), 'CSS must use --ds-surface-overlay token');
     assert.ok(css.includes('var(--ds-background-neutral'), 'CSS must use --ds-background-neutral token');
-    assert.ok(css.includes('var(--ds-background-brand-bold'), 'CSS must use --ds-background-brand-bold token');
     assert.ok(css.includes('var(--ds-text'), 'CSS must use --ds-text token');
 });
 
@@ -1537,7 +1556,7 @@ test('card-export: smooth custom input typing, persistent CS owner, removed copy
     assert.ok(ce.includes("All Features (12 Tooltips)"), 'Guide tour must reflect 12 tooltips');
 
     // 4. WORKFLOW-RULES.md includes the Export Cards guide
-    assert.ok(rules.includes("## Export Cards (Spreadsheet Designer)"), 'WORKFLOW-RULES.md must include Export Cards section');
+    assert.ok(rules.includes("## Export Cards"), 'WORKFLOW-RULES.md must include Export Cards section');
     assert.ok(rules.includes("Download Spreadsheet"), 'WORKFLOW-RULES.md must describe download options');
 });
 
@@ -1728,11 +1747,10 @@ test('card-export: warns user with confirmation popup when selecting or download
 
     // 2. Warning modal implementation in card-export.js
     assert.ok(ce.includes('function showCsvWarningModal(onConfirm, onCancel)'), 'card-export.js must define showCsvWarningModal');
-    assert.ok(ce.includes('id="s4t-csv-warning-popup"'), 'Warning modal must have id s4t-csv-warning-popup');
+    assert.ok(ce.includes('}, onConfirm, onCancel);'), 'Warning must use the shared confirm box');
     assert.ok(ce.includes('In case of CSV, interactive dropdown selectors and custom options are not supported'), 'Warning modal must describe CSV limitation');
     assert.ok(ce.includes('Are you sure you want to proceed with CSV?'), 'Warning modal must ask user confirmation');
-    assert.ok(ce.includes('s4t-csv-warning-btn-cancel'), 'Warning modal must have Cancel button');
-    assert.ok(ce.includes('s4t-csv-warning-btn-confirm'), 'Warning modal must have Confirm button');
+    assert.ok(ce.includes("action: 'Yes, Proceed with CSV'"), 'Warning must name the confirm button');
 
     // Check trigger on CSV format selection
     assert.ok(ce.includes('if (fmt === \'csv\' && hasCustomDtypeColumns())'), 'Selecting CSV must trigger warning check');
@@ -1741,11 +1759,8 @@ test('card-export: warns user with confirmation popup when selecting or download
     assert.ok(ce.includes('if (state.selectedFormat === \'csv\' && hasCustomDtypeColumns() && !state.csvWarningConfirmed)'), 'Downloading CSV without confirmation must trigger warning check');
 
     // 3. Styling in sprint-helper.css
-    assert.ok(css.includes('#s4t-export-dialog .s4t-csv-warning-backdrop'), 'sprint-helper.css must style .s4t-csv-warning-backdrop');
-    assert.ok(css.includes('#s4t-export-dialog .s4t-csv-warning-card'), 'sprint-helper.css must style .s4t-csv-warning-card');
-    assert.ok(css.includes('#s4t-export-dialog .s4t-csv-warning-btn-cancel'), 'sprint-helper.css must style cancel button');
-    assert.ok(css.includes('#s4t-export-dialog .s4t-csv-warning-btn-confirm'), 'sprint-helper.css must style confirm button');
-    assert.ok(css.includes('[data-color-mode="dark"] #s4t-export-dialog .s4t-csv-warning-card'), 'sprint-helper.css must include dark mode styles for warning card');
+    assert.ok(css.includes('#s4t-confirm {'), 'sprint-helper.css must style the shared confirm box');
+    assert.ok(/:is\([^)]*data-color-mode="dark"[^)]*\) #s4t-confirm \{/.test(css), 'The shared confirm box must have dark mode colours');
 });
 
 test('card-export: s4tGetEffectiveCellValue accurately extracts card fields and leaves blank custom columns unselected', () => {
