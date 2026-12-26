@@ -135,7 +135,7 @@ test('card-peek.js includes Description / Scope header title and lifecycle liste
     const path = require('node:path');
     const src = fs.readFileSync(path.join(__dirname, '../card-peek.js'), 'utf8');
 
-    assert.ok(src.includes('Description / Scope'), 'Must include "Description / Scope" as header title');
+    assert.ok(src.includes('Description / Scope'), 'Must include "Description / Scope" as the section title');
     assert.ok(src.includes("window.addEventListener('blur', closePeek)"), 'Must close peek on window blur');
     assert.ok(src.includes("document.addEventListener('visibilitychange', closePeek)"), 'Must close peek on visibilitychange');
     assert.ok(src.includes("popover.addEventListener('pointerleave', function (e) {"), 'Must handle popover pointerleave with activeCard transition check');
@@ -278,7 +278,10 @@ test('sprint-helper.css styles copy button in top-right of description area with
     assert.ok(css.includes('.s4t-card-peek-copy-btn {\n    position: absolute;\n    top: 8px;\n    right: 14px;'), 'Copy button must be absolute in top right');
     assert.ok(css.includes('.s4t-card-peek-copy-btn[data-copied] {'), 'Copy button must have [data-copied] styles');
     assert.ok(css.includes('animation: s4t-share-copied .28s ease-out;'), 'Copy button must trigger s4t-share-copied animation');
-    assert.ok(css.includes('.s4t-card-peek-desc {\n    min-height: 120px;\n    max-height: 220px;\n    overflow-y: auto;\n    font-size: 13px;\n    line-height: 1.55;\n    color: var(--ds-text, #172b4d);\n    word-break: break-word;\n    scrollbar-width: thin;\n    padding-right: 36px;'), 'Description area must have padding-right to avoid copy button overlap');
+    assert.ok(css.includes('.s4t-card-peek-row1 > .s4t-card-peek-section-heading { min-height: 44px; padding-right: 52px; }'), 'The heading row above the description must leave room for the copy button');
+    const src = fs.readFileSync(path.join(__dirname, '../card-peek.js'), 'utf8');
+    assert.ok(src.indexOf('>Description / Scope</div>') < src.indexOf('class="s4t-card-peek-desc"'), 'The description must start under the heading row, clear of the copy button');
+    assert.ok(src.includes('var POPOVER_HEIGHT = 480;') && css.includes('max-height: calc(min(480px, 100vh - 24px) - 48px);'), 'The height used to place the popup must match its tallest size');
 });
 
 test('card-peek.js immediately closes peek when a card is clicked or modal route opens', () => {
@@ -435,7 +438,7 @@ test('createCopyDescriptionButton copies authentic description text without hard
         btn.click();
         await new Promise(r => setTimeout(r, 20));
 
-        assert.equal(copied, descText, 'Copied text must preserve authentic markdown dashes and sub-bullet structure');
+        assert.equal(copied, '- Point 1\n- Point 2\n  - Sub point 2.1\n- Point 3', 'Copied text must keep dashes and sub-bullets, the same as the copy button inside the card');
         assert.ok(appendedToBody, 'Screen toast must be appended to document.body outside popup');
         assert.ok(appendedToBody.classList.contains('s4t-screen-toast'), 'Toast must have s4t-screen-toast class');
     } finally {
@@ -512,6 +515,7 @@ test('tooltip z-index is higher than peek popover and selector covers peek copy 
     // Popover has z-index: 2147483510, tooltip must have higher z-index so it renders in front
     assert.ok(css.includes('#s4t-icon-tooltip {\n    position: fixed; z-index: 2147483647 !important;'), 'Tooltip must have max z-index to show in front of popover');
     assert.ok(sprintHelper.includes('.s4t-card-peek-copy-btn[data-tooltip]'), 'Tooltip selector must explicitly match peek copy button');
+    assert.ok(/var modern = '[^']*\.s4t-card-peek-popover'/.test(sprintHelper), 'Quick View must use the main theme tooltip');
 });
 
 test('sprint-helper.css styles quick view button at member slot with right float and margin-left auto', () => {
@@ -765,5 +769,51 @@ test('quick peek row-2 column-2 excludes Test Cases from required comment names'
     }
 });
 
+// The Trello API returns Markdown source; the preview and the copied text must read as the card does.
+test('Quick View shows and copies the description exactly as the card shows it', () => {
+    const show = (source) => cardPeek.safeRenderDescription(source).replace(/\n/g, '');
+    const same = (source, html, text, note) => {
+        assert.equal(show(source), html, note + ' (preview)');
+        assert.equal(cardPeek.descriptionText(source), text, note + ' (copied text)');
+    };
 
+    // Reported by the user: Trello stores symbols that are plain text with a backslash.
+    same('\\*\\*Cancelled Cheque (\\*\\*Contentkit update)\nThe team found an issue:\n\n- Data is not shown in QV.\n- It opens a blank image.',
+        '<p>**Cancelled Cheque (**Contentkit update)<br>The team found an issue:</p><ul><li>Data is not shown in QV.</li><li>It opens a blank image.</li></ul>',
+        '**Cancelled Cheque (**Contentkit update)\nThe team found an issue:\n- Data is not shown in QV.\n- It opens a blank image.', 'escaped stars');
+    same('**Cheque (**update', '<p>**Cheque (**update</p>', '**Cheque (**update', 'stars that Trello does not read as bold');
+    same('1\\. a\n\\- b\n\\# c\n\\[x\\] C:\\\\dir', '<p>1. a<br>- b<br># c<br>[x] C:\\dir</p>', '1. a\n- b\n# c\n[x] C:\\dir', 'other escaped symbols');
 
+    same('Use customer_id_number, 2 * 3 * 4', '<p>Use customer_id_number, 2 * 3 * 4</p>', 'Use customer_id_number, 2 * 3 * 4', 'underscores and stars inside text');
+    same('**bold _in_ side** ~~old~~ `a*b`', '<p><strong>bold <em>in</em> side</strong> <del>old</del> <code>a*b</code></p>', 'bold in side old a*b', 'formatting');
+    same('A &amp; B &lt;tag&gt; &#8377;5', '<p>A &amp; B &lt;tag&gt; ₹5</p>', 'A & B <tag> ₹5', 'entities');
+
+    const link = (url, label) => '<a href="' + url + '" target="_blank" rel="noopener noreferrer">' + (label || url) + '</a>';
+    same('[https://a.co/x\\_y](https://a.co/x_y "smartCard-inline")', '<p>' + link('https://a.co/x_y') + '</p>', 'https://a.co/x_y', 'links that Trello turns into cards');
+    same('See https://a.co/my_file_v2.html.', '<p>See ' + link('https://a.co/my_file_v2.html') + '.</p>', 'See https://a.co/my_file_v2.html.', 'plain addresses');
+    same('[docs](https://a.co/(x))', '<p>' + link('https://a.co/(x)', 'docs') + '</p>', 'https://a.co/(x)', 'a named link: the name is shown, the URL is copied');
+
+    same('1. One\n\n2. Two\n\n3. Three', '<ol><li>One</li><li>Two</li><li>Three</li></ol>', '1. One\n2. Two\n3. Three', 'numbers with empty lines between');
+    same('3. Three\n4. Four', '<ol start="3"><li>Three</li><li>Four</li></ol>', '3. Three\n4. Four', 'a list that does not start at 1');
+    same('- A\n    - B\n- C', '<ul><li>A<ul><li>B</li></ul></li><li>C</li></ul>', '- A\n  - B\n- C', 'four-space sub-bullets');
+    same('- First\n  second line', '<ul><li>First<br>second line</li></ul>', '- First\nsecond line', 'a second line inside a bullet');
+    same('Before\n```\nline_1 **x**', '<p>Before</p><pre><code>line_1 **x**</code></pre>', 'Before\nline_1 **x**', 'code without its closing marks');
+    same('> One\n> Two', '<blockquote><p>One<br>Two</p></blockquote>', 'One\nTwo', 'quotes');
+});
+
+test('Quick View description stays safe and quick', () => {
+    const show = cardPeek.safeRenderDescription;
+    for (const source of ['[x](javascript:alert(1))', '[x](JaVaScript:alert(1))', '[x](&#106;avascript:alert(1))', '<javascript:alert(1)>', '![x](javascript:alert(1))', '![x](data:text/html,1)', '[x](vbscript:1)']) {
+        assert.ok(!/<(?:a|img)\b/.test(show(source)), source + ' must not become a link or picture');
+    }
+    const html = show('[a](https://a.co/"onmouseover="x) ![b"onerror="x](https://a.co/i.png) https://a.co/<b>');
+    assert.ok(!/<[^>]*\son\w+=/.test(html.replace(/"[^"]*"/g, '""')), 'Text must not add attributes');
+
+    const started = Date.now();
+    ['> a\nb\n', '- a\nb\n', '- ', '>', '[a](', '*a ', '**a', '![', '`a'].forEach((part) => {
+        const long = part.repeat(16384 / part.length);
+        show(long);
+        cardPeek.descriptionText(long);
+    });
+    assert.ok(Date.now() - started < 5000, 'The longest description Trello allows must not freeze the page');
+});

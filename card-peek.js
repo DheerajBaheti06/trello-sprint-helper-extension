@@ -21,8 +21,8 @@ var s4tCardPeek = (function () {
         }
     }
 
-    var POPOVER_WIDTH = 420;
-    var POPOVER_HEIGHT = 390;
+    var POPOVER_WIDTH = 440;
+    var POPOVER_HEIGHT = 480; // Tallest it can get; keep in step with .s4t-card-peek-body in sprint-helper.css
     var HOVER_DELAY = 200; // Smooth intent buffer to avoid flickering
     var CLOSE_DELAY = 220; // Grace buffer to move between card and popover
 
@@ -49,145 +49,397 @@ var s4tCardPeek = (function () {
         return formatted.join('\n');
     }
 
-    function inlineFormatMarkdown(str) {
-        var raw = escapeHtml(str);
-        return raw
-            .replace(/`([^`]+)`/g, '<code>$1</code>')
-            .replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>')
-            .replace(/__([^_]+)__/g, '<strong>$1</strong>')
-            .replace(/\*([^*]+)\*/g, '<em>$1</em>')
-            .replace(/_([^_]+)_/g, '<em>$1</em>')
-            .replace(/~~([^~]+)~~/g, '<del>$1</del>')
-            .replace(/\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g, '<a href="$2" target="_blank" rel="noopener noreferrer">$1</a>');
+    /* Description as Trello shows it.
+     * The Trello API returns the Markdown source: Trello puts a backslash before
+     * symbols that are plain text (\*), adds titles to links, and so on. The source
+     * is read once into blocks, and both the preview and the copied text come from
+     * those blocks, so they always say the same thing as the card.
+     */
+    var ENTITIES = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: '\u00a0' };
+    var EMOJI = { smile: '😄', smiley: '😃', grinning: '😀', slightly_smiling_face: '🙂', slight_smile: '🙂', wink: '😉', joy: '😂', thinking: '🤔', thinking_face: '🤔', cry: '😢', heart: '❤️', thumbsup: '👍', '+1': '👍', thumbsdown: '👎', '-1': '👎', clap: '👏', pray: '🙏', wave: '👋', muscle: '💪', ok_hand: '👌', eyes: '👀', point_right: '👉', point_down: '👇', raised_hands: '🙌', tada: '🎉', fire: '🔥', rocket: '🚀', star: '⭐', sparkles: '✨', bulb: '💡', zap: '⚡', bug: '🐛', lock: '🔒', key: '🔑', link: '🔗', pushpin: '📌', memo: '📝', calendar: '📅', chart_with_upwards_trend: '📈', bell: '🔔', hourglass: '⌛', warning: '⚠️', white_check_mark: '✅', check_mark: '✔️', heavy_check_mark: '✔️', ballot_box_with_check: '☑️', x: '❌', no_entry: '⛔', question: '❓', exclamation: '❗', information_source: 'ℹ️', red_circle: '🔴', green_circle: '🟢', yellow_circle: '🟡', large_blue_circle: '🔵', arrow_right: '➡️' };
+    var ESCAPE_OR_ENTITY = /\\([!-\/:-@\[-`{-~])|&(?:#(\d{1,7})|#[xX]([0-9a-fA-F]{1,6})|([A-Za-z][A-Za-z0-9]*));/g;
+
+    // The browser knows all the other names, such as &eacute;
+    function namedEntity(name, whole) {
+        if (Object.prototype.hasOwnProperty.call(ENTITIES, name)) return ENTITIES[name];
+        if (typeof document === 'undefined') return whole;
+        var field = document.createElement('textarea');
+        field.innerHTML = whole;
+        return field.value || whole;
+    }
+
+    function unescapeMarkdown(text) {
+        return text.replace(ESCAPE_OR_ENTITY, function (whole, symbol, decimal, hex, name) {
+            if (symbol) return symbol;
+            if (name) return namedEntity(name, whole);
+            var code = decimal ? parseInt(decimal, 10) : parseInt(hex, 16);
+            return code > 0 && code <= 0x10ffff && !(code >= 0xd800 && code <= 0xdfff) ? String.fromCodePoint(code) : '\ufffd';
+        });
+    }
+
+    // Only web, mail and phone links are clickable; null keeps the text without a link.
+    function safeHref(url) {
+        if (/^(?:https?:\/\/|mailto:|tel:)/i.test(url)) return url;
+        if (/^www\./i.test(url)) return 'http://' + url;
+        return null;
+    }
+
+    function isWordless(char) { return !char || /\s/.test(char); }
+    function isPunctuation(char) { return !!char && /[\p{P}\p{S}]/u.test(char); }
+
+    // Pairs up * _ ~~ markers from nodes[from] on. A marker without a partner stays as typed.
+    function pairMarkers(nodes, from) {
+        for (var i = from; i < nodes.length; i++) {
+            var closer = nodes[i];
+            if (closer.type !== 'marker' || !closer.closes) continue;
+            for (var j = i - 1; j >= from && closer.count > 0; j--) {
+                var opener = nodes[j];
+                if (opener.type !== 'marker' || opener.symbol !== closer.symbol || !opener.opens || !opener.count) continue;
+                if (closer.symbol === '~') {
+                    if (opener.count < 2 || closer.count < 2) continue;
+                } else if ((opener.closes || closer.opens) && (opener.size + closer.size) % 3 === 0 && (opener.size % 3 || closer.size % 3)) {
+                    continue;
+                }
+                var used = opener.count >= 2 && closer.count >= 2 ? 2 : 1;
+                var inner = nodes.splice(j + 1, i - j - 1);
+                nodes.splice(j + 1, 0, { type: closer.symbol === '~' ? 'del' : used === 2 ? 'strong' : 'em', children: inner });
+                opener.count -= used;
+                closer.count -= used;
+                i = j + 2;
+                j++; // The same opener may still have markers left.
+            }
+        }
+        return nodes;
+    }
+
+    function trimLineEnd(text) {
+        var end = text.length;
+        while (text[end - 1] === ' ' || text[end - 1] === '\t') end--;
+        return text.slice(0, end);
+    }
+
+    // Reads "(address "title")" after a link text; null when it is not a link.
+    function readLinkTarget(source, at) {
+        if (source[at] !== '(') return null;
+        var end = at + 1, url, match;
+        while (/\s/.test(source[end] || '')) end++;
+        if (source[end] === '<') {
+            match = /^<((?:\\.|[^<>\\\n])*)>/.exec(source.slice(end));
+            if (!match) return null;
+            url = match[1];
+            end += match[0].length;
+        } else {
+            // The address ends at a space, or at the first bracket that it did not open.
+            var from = end, depth = 0;
+            for (; end < source.length && !/\s/.test(source[end]); end++) {
+                if (source[end] === '\\' && !isWordless(source[end + 1])) end++;
+                else if (source[end] === '(' && ++depth > 32) return null;
+                else if (source[end] === ')' && depth-- === 0) break;
+            }
+            if (depth > 0) return null;
+            url = source.slice(from, end);
+        }
+        match = /^(?:\s+(?:"(?:\\[^]|[^"\\])*"|'(?:\\[^]|[^'\\])*'|\((?:\\[^]|[^()\\])*\)))?\s*\)/.exec(source.slice(end));
+        return match ? { url: unescapeMarkdown(url), end: end + match[0].length } : null;
+    }
+
+    function parseInline(source) {
+        var nodes = [], brackets = [], at = 0;
+        function text(value) {
+            var last = nodes[nodes.length - 1];
+            if (last && last.type === 'text') last.text += value; else nodes.push({ type: 'text', text: value });
+        }
+        function lineBreak() {
+            var last = nodes[nodes.length - 1];
+            if (last && last.type === 'text') last.text = trimLineEnd(last.text);
+            nodes.push({ type: 'br' });
+            while (source[at] === ' ' || source[at] === '\t') at++;
+        }
+        while (at < source.length) {
+            var char = source[at], rest, match;
+            if (char === '\n') { at++; lineBreak(); continue; }
+            if (char === '\\') {
+                if (source[at + 1] === '\n') { at += 2; lineBreak(); }
+                else if (/[!-\/:-@\[-`{-~]/.test(source[at + 1] || '')) { text(source[at + 1]); at += 2; }
+                else { text(char); at++; }
+                continue;
+            }
+            if (char === '`') {
+                var ticks = /^`+/.exec(source.slice(at))[0], from = at + ticks.length, close = -1, runs = /`+/g, run;
+                runs.lastIndex = from;
+                while ((run = runs.exec(source))) if (run[0].length === ticks.length) { close = run.index; break; }
+                if (close < 0) { text(ticks); at = from; continue; }
+                var code = source.slice(from, close).replace(/\n/g, ' ');
+                if (/^ .* $/.test(code) && /[^ ]/.test(code)) code = code.slice(1, -1);
+                nodes.push({ type: 'code', text: code });
+                at = close + ticks.length;
+                continue;
+            }
+            if (char === '*' || char === '_' || char === '~') {
+                var size = 1;
+                while (source[at + size] === char) size++;
+                var before = source[at - 1], after = source[at + size];
+                var left = !isWordless(after) && (!isPunctuation(after) || isWordless(before) || isPunctuation(before));
+                var right = !isWordless(before) && (!isPunctuation(before) || isWordless(after) || isPunctuation(after));
+                nodes.push({
+                    type: 'marker', symbol: char, count: size, size: size,
+                    opens: char === '_' ? left && (!right || isPunctuation(before)) : left,
+                    closes: char === '_' ? right && (!left || isPunctuation(after)) : right
+                });
+                at += size;
+                continue;
+            }
+            if (char === '[' || (char === '!' && source[at + 1] === '[')) {
+                var isImage = char === '!';
+                brackets.push({ node: nodes.length, image: isImage, active: true });
+                nodes.push({ type: 'text', text: isImage ? '![' : '[' });
+                nodes.push({ type: 'text', text: '' }); // The link text starts in a node of its own.
+                at += isImage ? 2 : 1;
+                continue;
+            }
+            if (char === ']') {
+                var opener = brackets.pop();
+                var target = opener && opener.active ? readLinkTarget(source, at + 1) : null;
+                if (!target || /^\s*(?:javascript|vbscript|file|data):/i.test(target.url)) { text(char); at++; continue; }
+                var label = pairMarkers(nodes.splice(opener.node).slice(1), 0);
+                if (opener.image) nodes.push({ type: 'image', src: target.url, alt: inlineText(label) });
+                else {
+                    nodes.push({ type: 'link', href: safeHref(target.url), children: label });
+                    brackets.forEach(function (other) { if (!other.image) other.active = false; });
+                }
+                at = target.end;
+                continue;
+            }
+            rest = source.slice(at);
+            if (char === '<' && (match = /^<((?!javascript:|vbscript:|file:|data:)[a-z][a-z0-9+.-]{1,31}:[^\s<>]*|[\w.!#$%&'*+\/=?^`{|}~-]+@[\w-]+(?:\.[\w-]+)+)>/i.exec(rest))) {
+                nodes.push({ type: 'link', href: /^[\w.+-]+:/.test(match[1]) ? safeHref(match[1]) : 'mailto:' + match[1], children: [{ type: 'text', text: match[1] }] });
+                at += match[0].length;
+                continue;
+            }
+            if (/[hw]/i.test(char) && !/[\p{L}\p{N}]/u.test(source[at - 1] || '') && (match = /^(?:https?:\/\/|www\.)(?:\\[!-\/:-@\[-`{-~]|[^\s<\\])+/i.exec(rest))) {
+                var address = match[0], open = [];
+                for (var k = 0; k < address.length; k++) { // A closing bracket that the address did not open ends it.
+                    if (address[k] === '(' || address[k] === '[') open.push(address[k]);
+                    else if (address[k] === '"' || ((address[k] === ')' || address[k] === ']') && open.pop() !== (address[k] === ')' ? '(' : '['))) break;
+                }
+                // Punctuation after an address belongs to the sentence.
+                address = address.slice(0, k).replace(/\\$/, '').replace(/(?:\\?[?!.,:;*_~'])+$/, '');
+                if (/^(?:https?:\/\/|www\.)[^\/]/i.test(address)) {
+                    var shown = unescapeMarkdown(address);
+                    if (brackets.some(function (outer) { return outer.active; }) && /^[^\n]*?\]\(/.test(source.slice(at + address.length))) text(shown); // Already the text of a link
+                    else nodes.push({ type: 'link', href: safeHref(shown), children: [{ type: 'text', text: shown }] });
+                    at += address.length;
+                    continue;
+                }
+            }
+            if (char === '&' && (match = /^&(?:#\d{1,7}|#[xX][0-9a-fA-F]{1,6}|[A-Za-z][A-Za-z0-9]*);/.exec(rest))) {
+                text(unescapeMarkdown(match[0])); at += match[0].length; continue;
+            }
+            if (char === ':' && (match = /^:([a-z0-9_+-]+):/.exec(rest)) && Object.prototype.hasOwnProperty.call(EMOJI, match[1])) {
+                text(EMOJI[match[1]]); at += match[0].length; continue;
+            }
+            match = /^(?:[\p{L}\p{N}]+|[^])/u.exec(rest);
+            text(match[0]);
+            at += match[0].length;
+        }
+        return pairMarkers(nodes, 0);
+    }
+
+    var LIST_ITEM = /^( {0,3})([-*+]|\d{1,9}[.)])(?:( +)(.*)|)$/;
+    var RULE = /^ {0,3}([-*_])[ \t]*(?:\1[ \t]*){2,}$/;
+    var HEADING = /^ {0,3}(#{1,6})(?:[ \t]+(.*?))?(?:[ \t]+#+)?[ \t]*$/;
+    var FENCE = /^( {0,3})(`{3,}(?=[^`]*$)|~{3,})/;
+
+    function isBlank(line) { return !/[^ \t]/.test(line); }
+    function indentOf(line) { return /^ */.exec(line)[0].length; }
+    // True for a line that ends the paragraph above it.
+    function startsBlock(line) {
+        if (indentOf(line) > 3) return false;
+        if (/^ *>/.test(line) || RULE.test(line) || HEADING.test(line) || FENCE.test(line)) return true;
+        var item = LIST_ITEM.exec(line);
+        return !!item && !!item[4] && (!/\d/.test(item[2]) || parseInt(item[2], 10) === 1);
+    }
+    // A line under a list or quote that is not indented still belongs to its last paragraph...
+    function continuesText(line) { return !startsBlock(line) && !LIST_ITEM.test(line); }
+    // ...and must be read as text there, even if it now looks like the start of a list or heading.
+    function asText(line) {
+        line = line.trim();
+        return !continuesText(line) || /^(?:=+|-+)$/.test(line) ? line.replace(/^\d*/, '$&\\') : line;
+    }
+    // True when the next plain line would continue the last paragraph, however deep it is.
+    // Reading the lines again is slow in a long quote or list, so after a while it is taken as true.
+    var linesRead = 0;
+    function endsInParagraph(lines) {
+        if (!lines.length || isBlank(lines[lines.length - 1])) return false;
+        if (linesRead > 10000) return true;
+        var blocks = parseBlocks(lines, 0), last = blocks[blocks.length - 1];
+        while (last && last.type !== 'paragraph') {
+            var inner = last.type === 'list' ? last.items[last.items.length - 1] : last.type === 'quote' ? last.blocks : null;
+            last = inner && inner[inner.length - 1];
+        }
+        return !!last;
+    }
+
+    function parseBlocks(source, depth) {
+        var lines = source.map(expandTabs), blocks = [], i = 0, match;
+        linesRead += lines.length;
+        if (depth > 40) return [{ type: 'paragraph', inline: [{ type: 'text', text: source.join('\n') }] }];
+        while (i < lines.length) {
+            var line = lines[i];
+            if (isBlank(line)) { i++; continue; }
+
+            if (indentOf(line) > 3) { // Code by indentation
+                var indented = [];
+                while (i < lines.length && (isBlank(lines[i]) || indentOf(lines[i]) > 3)) indented.push(lines[i++].slice(4));
+                blocks.push({ type: 'code', text: indented.join('\n').replace(/(?:\n[ \t]*)+$/, '') });
+                continue;
+            }
+            if ((match = FENCE.exec(line))) { // A code block without its closing ``` runs to the end.
+                var fenced = [], margin = match[1].length, end = new RegExp('^ {0,3}' + match[2][0] + '{' + match[2].length + ',}[ \\t]*$');
+                for (i++; i < lines.length && !end.test(lines[i]); i++) fenced.push(source[i].slice(Math.min(margin, indentOf(source[i])))); // Tabs in code stay tabs
+                i++;
+                blocks.push({ type: 'code', text: fenced.join('\n') });
+                continue;
+            }
+            if ((match = HEADING.exec(line))) {
+                blocks.push({ type: 'heading', level: match[1].length, inline: parseInline((match[2] || '').replace(/^#+$/, '').trim()) });
+                i++;
+                continue;
+            }
+            if (RULE.test(line)) { blocks.push({ type: 'rule' }); i++; continue; }
+
+            if (/^ *>/.test(line)) {
+                var quoted = [];
+                while (i < lines.length) {
+                    if (indentOf(lines[i]) < 4 && /^ *>/.test(lines[i])) quoted.push(lines[i].replace(/^ *> ?/, ''));
+                    else if (!isBlank(lines[i]) && continuesText(lines[i]) && endsInParagraph(quoted)) quoted.push(asText(lines[i]));
+                    else break;
+                    i++;
+                }
+                blocks.push({ type: 'quote', blocks: parseBlocks(quoted, depth + 1) });
+                continue;
+            }
+            if ((match = LIST_ITEM.exec(line))) {
+                var kind = match[2].slice(-1), list = { type: 'list', ordered: /\d/.test(match[2]), start: parseInt(match[2], 10) || 0, items: [] };
+                while (i < lines.length && (match = LIST_ITEM.exec(lines[i])) && match[2].slice(-1) === kind && !RULE.test(lines[i])) {
+                    var space = (match[3] || '').length, content = match[4] || '';
+                    var offset = match[1].length + match[2].length + (content && space < 5 ? space : 1);
+                    var own = [content ? lines[i].slice(offset) : ''];
+                    for (i++; i < lines.length; i++) {
+                        if (isBlank(lines[i])) {
+                            if (own.length === 1 && !own[0]) break;
+                            own.push('');
+                        }
+                        else if (indentOf(lines[i]) >= offset) own.push(lines[i].slice(offset));
+                        else if (continuesText(lines[i]) && endsInParagraph(own)) own.push(asText(lines[i]));
+                        else break;
+                    }
+                    list.items.push(parseBlocks(own, depth + 1));
+                    while (i < lines.length && isBlank(lines[i])) i++;
+                }
+                blocks.push(list);
+                continue;
+            }
+
+            var paragraph = [line.trim()], level = 0;
+            for (i++; i < lines.length && !isBlank(lines[i]); i++) {
+                if ((match = /^ {0,3}(=+|-+)[ \t]*$/.exec(lines[i]))) { level = match[1][0] === '=' ? 1 : 2; i++; break; }
+                if (startsBlock(lines[i])) break;
+                paragraph.push(lines[i].replace(/^ +/, ''));
+            }
+            var inline = parseInline(trimLineEnd(paragraph.join('\n')));
+            blocks.push(level ? { type: 'heading', level: level, inline: inline } : { type: 'paragraph', inline: inline });
+        }
+        return blocks;
+    }
+
+    // Tabs in front of the text (and after a list marker) count as steps of four spaces.
+    function expandTabs(line) {
+        return line.replace(/^(?:[ \t]*(?:(?:[-*+]|\d{1,9}[.)])[ \t]+)*)/, function (lead) {
+            var out = '';
+            for (var k = 0; k < lead.length; k++) out += lead[k] === '\t' ? '    '.slice(out.length % 4) : lead[k];
+            return out;
+        });
+    }
+
+    // write() turns the blocks into the preview or the copied text.
+    function readDescription(text, write) {
+        linesRead = 0;
+        try {
+            return write(parseBlocks(text.split(/\r\n?|\n/), 0));
+        } catch (_) { // Nested too deep to read: show it as typed.
+            return write([{ type: 'code', text: text }]);
+        }
+    }
+
+    function inlineText(nodes) {
+        return nodes.map(function (node) {
+            if (node.type === 'br') return '\n';
+            if (node.type === 'marker') return new Array(node.count + 1).join(node.symbol);
+            if (node.type === 'link' && /^http/i.test(node.href)) return node.href; // Links are copied as their URL
+            return node.children ? inlineText(node.children) : node.text || '';
+        }).join('');
+    }
+
+    function inlineHtml(nodes) {
+        return nodes.map(function (node) {
+            switch (node.type) {
+                case 'br': return '<br>';
+                case 'marker': return new Array(node.count + 1).join(node.symbol);
+                case 'code': return '<code>' + escapeHtml(node.text) + '</code>';
+                case 'image': return /^https?:\/\//i.test(node.src) ? '<img src="' + escapeHtml(node.src) + '" alt="' + escapeHtml(node.alt) + '">' : escapeHtml(node.alt);
+                case 'link': return node.href ? '<a href="' + escapeHtml(node.href) + '" target="_blank" rel="noopener noreferrer">' + inlineHtml(node.children) + '</a>' : inlineHtml(node.children);
+                case 'strong': case 'em': case 'del': return '<' + node.type + '>' + inlineHtml(node.children) + '</' + node.type + '>';
+                default: return escapeHtml(node.text);
+            }
+        }).join('');
+    }
+
+    function blocksHtml(blocks, inItem) {
+        return blocks.map(function (block, index) {
+            switch (block.type) {
+                case 'paragraph': return inItem && index === 0 ? inlineHtml(block.inline) : '<p>' + inlineHtml(block.inline) + '</p>';
+                case 'heading':
+                    var tag = 'h' + Math.min(6, block.level + 2); // # -> h3, ## -> h4, ### -> h5, the rest -> h6
+                    return '<' + tag + ' class="s4t-peek-h' + block.level + '">' + inlineHtml(block.inline) + '</' + tag + '>';
+                case 'rule': return '<hr class="s4t-peek-hr">';
+                case 'code': return '<pre><code>' + escapeHtml(block.text) + '</code></pre>';
+                case 'quote': return '<blockquote>' + blocksHtml(block.blocks) + '</blockquote>';
+                default:
+                    var name = block.ordered ? 'ol' : 'ul';
+                    return '<' + name + (block.ordered && block.start !== 1 ? ' start="' + block.start + '"' : '') + '>' +
+                        block.items.map(function (item) { return '<li>' + blocksHtml(item, true) + '</li>'; }).join('') + '</' + name + '>';
+            }
+        }).join('\n');
+    }
+
+    // The same layout as the copy button inside the card: "- " and "1. " items, two spaces per level.
+    function blocksText(blocks, depth) {
+        return blocks.map(function (block) {
+            switch (block.type) {
+                case 'paragraph': case 'heading': return inlineText(block.inline).trim() + '\n';
+                case 'rule': return '';
+                case 'code': return block.text.trim() + '\n';
+                case 'quote': return blocksText(block.blocks, depth).trim() + '\n';
+                default: return block.items.map(function (item, index) {
+                    var isList = function (part) { return part.type === 'list'; };
+                    return new Array(depth + 1).join('  ') + (block.ordered ? (block.start + index) + '. ' : '- ') +
+                        blocksText(item.filter(function (part) { return !isList(part); }), depth + 1).trim() + '\n' +
+                        blocksText(item.filter(isList), depth + 1);
+                }).join('');
+            }
+        }).join('');
+    }
+
+    function descriptionText(text) {
+        return readDescription(String(text || ''), function (blocks) { return blocksText(blocks, 0).trim(); });
     }
 
     function safeRenderDescription(text) {
-        if (!text || !text.trim()) {
+        if (!text || typeof text !== 'string' || !text.trim()) {
             return '<div class="s4t-peek-empty-desc"><em>No description provided for this card.</em></div>';
         }
-
-        var lines = text.trim().split(/\r?\n/);
-        var html = [];
-        var inCodeBlock = false;
-        var codeBuffer = [];
-        var listStack = []; // array of { type: 'ul'|'ol', level: number }
-
-        function closeAllLists() {
-            while (listStack.length > 0) {
-                var top = listStack.pop();
-                html.push('</li></' + top.type + '>');
-            }
-        }
-
-        for (var i = 0; i < lines.length; i++) {
-            var rawLine = lines[i];
-
-            // Code blocks
-            if (/^```/.test(rawLine.trim())) {
-                if (inCodeBlock) {
-                    html.push('<pre><code>' + escapeHtml(codeBuffer.join('\n')) + '</code></pre>');
-                    codeBuffer = [];
-                    inCodeBlock = false;
-                } else {
-                    closeAllLists();
-                    inCodeBlock = true;
-                    codeBuffer = [];
-                }
-                continue;
-            }
-
-            if (inCodeBlock) {
-                codeBuffer.push(rawLine);
-                continue;
-            }
-
-            var trimmed = rawLine.trim();
-
-            // Empty lines terminate current lists and paragraphs
-            if (!trimmed) {
-                closeAllLists();
-                continue;
-            }
-
-            // Horizontal rule
-            if (/^(?:---|\*\*\*|___)$/.test(trimmed)) {
-                closeAllLists();
-                html.push('<hr class="s4t-peek-hr">');
-                continue;
-            }
-
-            // Headings (# through ####)
-            var hMatch = rawLine.match(/^(#{1,4})\s+(.+)$/);
-            if (hMatch) {
-                closeAllLists();
-                var hLevel = Math.min(6, hMatch[1].length + 2); // # -> h3, ## -> h4, ### -> h5, #### -> h6
-                html.push('<h' + hLevel + ' class="s4t-peek-h' + hMatch[1].length + '">' + inlineFormatMarkdown(hMatch[2]) + '</h' + hLevel + '>');
-                continue;
-            }
-
-            // Blockquote
-            var bqMatch = rawLine.match(/^>\s*(.+)$/);
-            if (bqMatch) {
-                closeAllLists();
-                html.push('<blockquote>' + inlineFormatMarkdown(bqMatch[1]) + '</blockquote>');
-                continue;
-            }
-
-            // Lists: unordered (- * +) or ordered (1. 2.)
-            var ulMatch = rawLine.match(/^(\s*)([-*+])\s+(.+)$/);
-            var olMatch = rawLine.match(/^(\s*)(\d+)\.\s+(.+)$/);
-            var listMatch = ulMatch || olMatch;
-
-            if (listMatch) {
-                var indentStr = listMatch[1];
-                var spaceCount = 0;
-                for (var c = 0; c < indentStr.length; c++) {
-                    spaceCount += (indentStr[c] === '\t' ? 2 : 1);
-                }
-                var level = Math.floor(spaceCount / 2); // 0 = root list, 1 = 1st sub-bullet, 2 = 2nd sub-bullet...
-                var type = ulMatch ? 'ul' : 'ol';
-                var itemContent = inlineFormatMarkdown(listMatch[3]);
-
-                if (level > listStack.length) {
-                    while (level > listStack.length) {
-                        html.push('<' + type + '><li>');
-                        listStack.push({ type: type, level: listStack.length });
-                    }
-                    html.push(itemContent);
-                } else if (level === listStack.length) {
-                    html.push('<' + type + '><li>' + itemContent);
-                    listStack.push({ type: type, level: level });
-                } else if (level === listStack.length - 1) {
-                    if (listStack[listStack.length - 1].type !== type) {
-                        var prev = listStack.pop();
-                        html.push('</li></' + prev.type + '><' + type + '><li>' + itemContent);
-                        listStack.push({ type: type, level: level });
-                    } else {
-                        html.push('</li><li>' + itemContent);
-                    }
-                } else {
-                    while (listStack.length > level + 1) {
-                        var popped = listStack.pop();
-                        html.push('</li></' + popped.type + '>');
-                    }
-                    if (listStack.length > 0 && listStack[listStack.length - 1].type !== type) {
-                        var prevList = listStack.pop();
-                        html.push('</li></' + prevList.type + '><' + type + '><li>' + itemContent);
-                        listStack.push({ type: type, level: level });
-                    } else {
-                        html.push('</li><li>' + itemContent);
-                    }
-                }
-                continue;
-            }
-
-            // Regular paragraph line
-            closeAllLists();
-            html.push('<p>' + inlineFormatMarkdown(trimmed) + '</p>');
-        }
-
-        closeAllLists();
-        return html.join('\n');
+        return readDescription(text, function (blocks) { return blocksHtml(blocks); });
     }
 
     function normalizeCommentKey(value) {
@@ -370,6 +622,11 @@ var s4tCardPeek = (function () {
                 scheduleClose();
             });
 
+            // A picture in the description changes the height once it has loaded.
+            popover.addEventListener('load', function () {
+                if (activeCard) updatePosition(activeCard, popover);
+            }, true);
+
             document.body.appendChild(popover);
         }
         return popover;
@@ -466,50 +723,66 @@ var s4tCardPeek = (function () {
         if (winWidth <= 50 || winHeight <= 50) return;
 
         var width = Math.max(280, Math.min(POPOVER_WIDTH, winWidth - 24));
-        var height = Math.max(200, Math.min(POPOVER_HEIGHT, winHeight - 24));
+        var maxHeight = Math.max(200, Math.min(POPOVER_HEIGHT, winHeight - 24));
 
-        var pos = computePosition(cardRect, width, height, winWidth, winHeight);
+        // Use the real height, so a short preview stays beside its card.
         pop.style.width = width + 'px';
-        pop.style.left = pos.left + 'px';
+        var height = Math.min(pop.offsetHeight || maxHeight, maxHeight);
+        var pos = computePosition(cardRect, width, height, winWidth, winHeight);
+        // With no side wide enough, stay inside the window.
+        pop.style.left = Math.max(12, Math.min(pos.left, winWidth - width - 12)) + 'px';
         pop.style.top = pos.top + 'px';
         pop.dataset.placement = pos.placement;
     }
 
-    function renderLoading(card) {
-        var pop = ensurePopover();
-
-        pop.innerHTML = [
+    function headerHtml() {
+        return [
             '<div class="s4t-card-peek-header">',
-            '  <span class="s4t-card-peek-header-title">Description / Scope</span>',
-            '  <span class="s4t-card-peek-badge">Quick View</span>',
-            '</div>',
+            '  <span class="s4t-card-peek-brand">' + REGISTRATION_PAPER_ICON + '</span>',
+            '  <span class="s4t-card-peek-header-title">Quick View</span>',
+            '</div>'
+        ].join('');
+    }
+
+    // One panel per section, with its heading inside, as in the other popups.
+    function bodyHtml(descHtml, checklistCount, checklistsHtml, commentsHtml) {
+        return [
             '<div class="s4t-card-peek-body">',
             '  <div class="s4t-card-peek-row1">',
-            '    <div class="s4t-card-peek-loading-shimmer" style="height:120px;"></div>',
+            '    <div class="s4t-card-peek-section-heading">Description / Scope</div>',
+            '    <div class="s4t-card-peek-desc">' + descHtml + '</div>',
             '  </div>',
             '  <div class="s4t-card-peek-row2">',
             '    <div class="s4t-card-peek-grid-col">',
-            '      <div class="s4t-card-peek-section-heading">Checklists</div>',
-            '      <div class="s4t-card-peek-loading-shimmer" style="height:32px;"></div>',
+            '      <div class="s4t-card-peek-section-heading">Checklists' + (checklistCount === null ? '' : ' <span class="s4t-card-peek-count">' + checklistCount + '</span>') + '</div>',
+            '      <div class="s4t-card-peek-items-list">' + checklistsHtml + '</div>',
             '    </div>',
             '    <div class="s4t-card-peek-grid-col">',
             '      <div class="s4t-card-peek-section-heading">Important Comments</div>',
-            '      <div class="s4t-card-peek-loading-shimmer" style="height:32px;"></div>',
+            '      <div class="s4t-card-peek-items-list">' + commentsHtml + '</div>',
             '    </div>',
             '  </div>',
             '</div>'
         ].join('');
     }
 
+    function shimmerHtml(count) {
+        return new Array(count + 1).join('<div class="s4t-card-peek-loading-shimmer"></div>');
+    }
+
+    function renderLoading(card) {
+        var pop = ensurePopover();
+        pop.innerHTML = headerHtml() + bodyHtml(shimmerHtml(5), null, shimmerHtml(2), shimmerHtml(2));
+    }
+
     function renderError() {
         var pop = ensurePopover();
-        pop.innerHTML = [
-            '<div class="s4t-card-peek-header">',
-            '  <span class="s4t-card-peek-header-title">Description / Scope</span>',
-            '  <span class="s4t-card-peek-badge">Quick View</span>',
-            '</div>',
-            '<div class="s4t-card-peek-body" style="padding:16px;text-align:center;color:var(--ds-text-subtle,#626f86)">',
-            '  Could not load card details. Try opening the card directly.',
+        pop.innerHTML = headerHtml() + [
+            '<div class="s4t-card-peek-body">',
+            '  <div class="s4t-card-peek-row1 s4t-card-peek-error">',
+            '    <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7.5v5.5M12 16.5v.01"/></svg>',
+            '    <span>Could not load card details. Try opening the card directly.</span>',
+            '  </div>',
             '</div>'
         ].join('');
     }
@@ -617,8 +890,8 @@ var s4tCardPeek = (function () {
             btn.disabled = true;
             btn.setAttribute('aria-busy', 'true');
 
-            var plainText = rawText.trim();
-            var htmlText = safeRenderDescription(rawText);
+            var plainText = descriptionText(rawText) || rawText.trim();
+            var htmlText = safeRenderDescription(rawText).replace(/<a href="(http[^"]*)"([^>]*)>.*?<\/a>/gi, '<a href="$1"$2>$1</a>');
 
             var writeAction;
             if (typeof ClipboardItem !== 'undefined' && typeof navigator !== 'undefined' && navigator.clipboard && navigator.clipboard.write) {
@@ -666,6 +939,16 @@ var s4tCardPeek = (function () {
         return btn;
     }
 
+    var TICK_ICON = '<svg viewBox="0 0 20 20" aria-hidden="true"><circle class="s4t-peek-disc" cx="10" cy="10" r="9"/><path d="m6 10.4 2.7 2.7L14 7.6"/></svg>';
+    var CROSS_ICON = '<svg viewBox="0 0 20 20" aria-hidden="true"><circle class="s4t-peek-disc" cx="10" cy="10" r="9"/><path d="m7.2 7.2 5.6 5.6M12.8 7.2l-5.6 5.6"/></svg>';
+
+    // A ring that fills up with the completed items; a tick once all are done.
+    function progressIcon(done, total) {
+        if (total > 0 && done === total) return TICK_ICON;
+        return '<svg viewBox="0 0 20 20" aria-hidden="true"><circle class="s4t-peek-track" cx="10" cy="10" r="7.75"/>' +
+            (done > 0 ? '<circle class="s4t-peek-arc" cx="10" cy="10" r="7.75" pathLength="100" stroke-dasharray="' + Math.round(done / total * 100) + ' 100" transform="rotate(-90 10 10)"/>' : '') + '</svg>';
+    }
+
     function renderContent(card, data) {
         var pop = ensurePopover();
         var descHtml = safeRenderDescription(data.desc);
@@ -683,8 +966,9 @@ var s4tCardPeek = (function () {
                 var isDone = total > 0 && done === total;
                 return [
                     '<div class="s4t-peek-item s4t-peek-checklist-item' + (isDone ? ' s4t-peek-done' : '') + '">',
-                    '  <span class="s4t-peek-item-name" title="' + escapeHtml(list.name) + '">' + escapeHtml(list.name) + '</span>',
-                    '  <span class="s4t-peek-item-count">(' + done + '/' + total + ')</span>',
+                    '  <span class="s4t-peek-status-icon">' + progressIcon(done, total) + '</span>',
+                    '  <span class="s4t-peek-item-name" data-tooltip="' + escapeHtml(list.name) + '">' + escapeHtml(list.name) + '</span>',
+                    '  <span class="s4t-peek-item-count">' + done + '/' + total + '</span>',
                     '</div>'
                 ].join('');
             }).join('');
@@ -701,34 +985,14 @@ var s4tCardPeek = (function () {
                 var isPresent = isCommentHeadingPresent(foundHeadings, name);
                 return [
                     '<div class="s4t-peek-item ' + (isPresent ? 's4t-peek-present' : 's4t-peek-missing') + '">',
-                    '  <span class="s4t-peek-status-icon">' + (isPresent ? '✓' : '✕') + '</span>',
-                    '  <span class="s4t-peek-item-name">' + escapeHtml(name) + '</span>',
+                    '  <span class="s4t-peek-status-icon" role="img" aria-label="' + (isPresent ? 'Added' : 'Missing') + '">' + (isPresent ? TICK_ICON : CROSS_ICON) + '</span>',
+                    '  <span class="s4t-peek-item-name" data-tooltip="' + escapeHtml(name) + '">' + escapeHtml(name) + '</span>',
                     '</div>'
                 ].join('');
             }).join('');
         }
 
-        pop.innerHTML = [
-            '<div class="s4t-card-peek-header">',
-            '  <span class="s4t-card-peek-header-title">Description / Scope</span>',
-            '  <span class="s4t-card-peek-badge">Quick View</span>',
-            '</div>',
-            '<div class="s4t-card-peek-body">',
-            '  <div class="s4t-card-peek-row1">',
-            '    <div class="s4t-card-peek-desc">' + descHtml + '</div>',
-            '  </div>',
-            '  <div class="s4t-card-peek-row2">',
-            '    <div class="s4t-card-peek-grid-col">',
-            '      <div class="s4t-card-peek-section-heading">Checklists (' + checklists.length + ')</div>',
-            '      <div class="s4t-card-peek-items-list">' + checklistsHtml + '</div>',
-            '    </div>',
-            '    <div class="s4t-card-peek-grid-col">',
-            '      <div class="s4t-card-peek-section-heading">Important Comments</div>',
-            '      <div class="s4t-card-peek-items-list">' + commentsHtml + '</div>',
-            '    </div>',
-            '  </div>',
-            '</div>'
-        ].join('');
+        pop.innerHTML = headerHtml() + bodyHtml(descHtml, checklists.length, checklistsHtml, commentsHtml);
 
         var row1 = pop.querySelector('.s4t-card-peek-row1');
         if (row1) {
@@ -1131,6 +1395,7 @@ var s4tCardPeek = (function () {
         computePosition: computePosition,
         extractCommentHeadings: extractCommentHeadings,
         safeRenderDescription: safeRenderDescription,
+        descriptionText: descriptionText,
         normalizeCommentKey: normalizeCommentKey,
         isCommentHeadingPresent: isCommentHeadingPresent,
         createPeekButton: createPeekButton,

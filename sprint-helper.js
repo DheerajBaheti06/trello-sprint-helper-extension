@@ -4913,9 +4913,9 @@ var s4tOpenCardsList = (function () {
 /* Shared tooltips stay outside scroll containers and dismiss on pointer down. */
 (function () {
     if (typeof document === 'undefined') return;
-    var selector = '#s4t-preferences-launch, #s4t-eow-launch, #s4t-eow-dialog [data-tooltip], #s4t-members-modal [data-tooltip], .s4t-comment-navigator [data-tooltip], .s4t-comment-jumps [data-tooltip], .s4t-comment-layout-toggle[data-tooltip], .s4t-checklist-action, .s4t-card-copy[data-tooltip], .s4t-card-peek-copy-btn[data-tooltip], #membersBurndownLink, #s4t-attention-controls [data-tooltip], #s4t-cards-launch, #s4t-attention-panel [data-tooltip], #s4t-cards-dialog [data-tooltip], #s4t-export-dialog [data-tooltip]';
+    var selector = '#s4t-preferences-launch, #s4t-eow-launch, #s4t-eow-dialog [data-tooltip], #s4t-members-modal [data-tooltip], .s4t-comment-navigator [data-tooltip], .s4t-comment-jumps [data-tooltip], .s4t-comment-layout-toggle[data-tooltip], .s4t-checklist-action, .s4t-card-copy[data-tooltip], .s4t-card-peek-copy-btn[data-tooltip], .s4t-peek-item-name[data-tooltip], #membersBurndownLink, #s4t-attention-controls [data-tooltip], #s4t-cards-launch, #s4t-attention-panel [data-tooltip], #s4t-cards-dialog [data-tooltip], #s4t-export-dialog [data-tooltip]';
     // Popups already converted to the main theme get the Settings-style bubble.
-    var modern = '#s4t-members-modal, #s4t-attention-panel, #s4t-cards-dialog, #s4t-eow-dialog, #s4t-export-dialog';
+    var modern = '#s4t-members-modal, #s4t-attention-panel, #s4t-cards-dialog, #s4t-eow-dialog, #s4t-export-dialog, .s4t-card-peek-popover';
     var tip, owner, timer, leaveTimer, fadeTimer, pinned = false;
     function hide(keep) { // keep === true: the bubble is about to glide to another control
         clearTimeout(timer); clearTimeout(leaveTimer); pinned = false;
@@ -4940,7 +4940,7 @@ var s4tOpenCardsList = (function () {
     document.addEventListener('s4t-dismiss-tooltip', hide);
     function show(node, pin) {
         // A name needs its tooltip only when the row cuts it off.
-        var skip = !node || node.disabled || toastVisible(node) || (node.matches('.s4t-member-name') && node.scrollWidth <= node.clientWidth);
+        var skip = !node || node.disabled || toastVisible(node) || (node.matches('.s4t-member-name, .s4t-peek-item-name') && node.scrollWidth <= node.clientWidth);
         var isModern = !skip && !!node.closest(modern), glide = !!(tip && isModern && tip.classList.contains('is-visible'));
         hide(glide);
         pinned = !!pin;
