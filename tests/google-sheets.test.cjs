@@ -215,7 +215,8 @@ test('sprint-helper.css guarantees sheets dialog has top z-index above members b
 test('google-sheets.js provides copy button, direct settings link, and clean success screen', () => {
     const js = fs.readFileSync('google-sheets.js', 'utf8');
     assert.ok(js.includes('s4t-sheets-copy-tab-btn'), 'modal must include copy tab name button');
-    assert.ok(js.includes('s4t-sheets-success-view'), 'modal must render success view on push success');
+    assert.ok(js.includes("showView('success'"), 'modal must render success view on push success');
+    assert.ok(js.includes("showView('failed'") && js.includes('Update Sheet Name'), 'a failed push must show its own view with a way back to the sheet name');
     assert.ok(js.includes('s4t-open-settings-link'), 'modal must provide direct settings link');
     assert.ok(js.includes('s4tPreferences.open'), 'modal must open Settings dialog on click');
 });

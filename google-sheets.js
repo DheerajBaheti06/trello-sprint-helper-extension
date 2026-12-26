@@ -227,30 +227,39 @@
 
     function s4tPushToGoogleSheet(options, callback) {
         if (typeof chrome !== 'undefined' && chrome.runtime && chrome.runtime.sendMessage) {
-            chrome.runtime.sendMessage({
-                action: 's4t-push-to-sheets',
-                webhookUrl: options.webhookUrl || options.deploymentId,
-                sprintRelease: options.sprintRelease,
-                developers: options.developers,
-                boardName: options.boardName
-            }, function (response) {
-                var lastErr = chrome.runtime.lastError;
-                if (lastErr) {
-                    callback({
-                        success: false,
-                        message: lastErr.message || 'Could not communicate with extension background worker.',
-                        errorType: 'runtime_error'
-                    });
-                } else if (response) {
-                    callback(response);
-                } else {
-                    callback({
-                        success: false,
-                        message: 'Empty response from background worker.',
-                        errorType: 'empty_response'
-                    });
-                }
-            });
+            try {
+                chrome.runtime.sendMessage({
+                    action: 's4t-push-to-sheets',
+                    webhookUrl: options.webhookUrl || options.deploymentId,
+                    sprintRelease: options.sprintRelease,
+                    developers: options.developers,
+                    boardName: options.boardName
+                }, function (response) {
+                    var lastErr = chrome.runtime.lastError;
+                    if (lastErr) {
+                        callback({
+                            success: false,
+                            message: lastErr.message || 'Could not communicate with extension background worker.',
+                            errorType: 'runtime_error'
+                        });
+                    } else if (response) {
+                        callback(response);
+                    } else {
+                        callback({
+                            success: false,
+                            message: 'Empty response from background worker.',
+                            errorType: 'empty_response'
+                        });
+                    }
+                });
+            } catch (_) {
+                // The extension was reloaded while this page stayed open. Without an answer the popup could never be closed.
+                callback({
+                    success: false,
+                    message: 'The extension was updated. Please refresh this page and try again.',
+                    errorType: 'runtime_error'
+                });
+            }
         } else if (typeof executePushToGoogleSheet === 'function') {
             executePushToGoogleSheet(options).then(callback).catch(function (err) {
                 callback({
@@ -277,6 +286,23 @@
             .replace(/"/g, '&quot;')
             .replace(/'/g, '&#39;');
     }
+
+    function s4tSheetsIcon(paths, size) {
+        return '<svg width="' + size + '" height="' + size + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + paths + '</svg>';
+    }
+
+    var SHEETS_ICONS = {
+        brand: s4tSheetsIcon('<rect x="3" y="3" width="18" height="18" rx="2"/><path class="s4t-sheets-grid" d="M3 9h18M3 15h18M9 3v18M15 3v18"/>', 20),
+        copy: s4tSheetsIcon('<rect x="8" y="8" width="12" height="13" rx="2"/><path d="M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h3"/>', 16),
+        tick: s4tSheetsIcon('<path d="M20 6 9 17l-5-5"/>', 16),
+        warn: s4tSheetsIcon('<path d="M12 4 2.8 19.500h18.400z"/><path d="M12 10v4M12 17h.01"/>', 18),
+        error: s4tSheetsIcon('<circle cx="12" cy="12" r="9"/><path d="m9 9 6 6M15 9l-6 6"/>', 18),
+        push: s4tSheetsIcon('<path d="M12 16V4M7 9l5-5 5 5M4 20h16"/>', 16),
+        back: s4tSheetsIcon('<path d="M20 12H4M10 6l-6 6 6 6"/>', 16),
+        pushing: s4tSheetsIcon('<circle class="s4t-sheets-track" cx="12" cy="12" r="10"/><path class="s4t-sheets-spin" d="M12 2a10 10 0 0 1 10 10"/>', 60),
+        failed: s4tSheetsIcon('<circle cx="12" cy="12" r="10"/><path d="m9 9 6 6M15 9l-6 6"/>', 60),
+        success: s4tSheetsIcon('<circle cx="12" cy="12" r="10"/><path class="s4t-sheets-tick" d="M8 12.500l2.500 2.500L16 9" pathLength="1"/>', 60)
+    };
 
     var activeOverlay = null;
 
@@ -324,52 +350,65 @@
             }
 
             var urlStatusHtml = hasUrl
-                ? '<div class="s4t-sheets-url-status s4t-status-ok"><span class="s4t-status-icon">✓</span> Webhook URL available</div>'
-                : '<div class="s4t-sheets-url-status s4t-status-missing"><span class="s4t-status-icon">⚠️</span> Webhook URL not set. Please enter URL in <a href="#" id="s4t-open-settings-link" class="s4t-sheets-options-link">Settings ⚙️</a>.</div>';
+                ? '<div class="s4t-sheets-url-status s4t-status-ok"><span class="s4t-status-icon">' + SHEETS_ICONS.tick + '</span> Webhook URL available</div>'
+                : '<div class="s4t-sheets-url-status s4t-status-missing"><span class="s4t-status-icon">' + SHEETS_ICONS.warn + '</span><span>Webhook URL not set. Please enter URL in <a href="#" id="s4t-open-settings-link" class="s4t-sheets-options-link">Settings</a>.</span></div>';
 
+            // 'name' is step 1; 'pushing', 'failed' and 'success' are the states of step 2.
+            function showView(view, title, text) {
+                dialog.setAttribute('data-view', view);
+                dialog.querySelector('.s4t-sheets-step').textContent = 'Step ' + (view === 'name' ? 1 : 2) + ' of 2';
+                dialog.querySelector('.s4t-sheets-btn-cancel').textContent = view === 'name' ? 'Cancel' : 'Close';
+                dialog.querySelector('#s4t-sheets-status-container').innerHTML = view === 'name' ? '' :
+                    '<div class="s4t-sheets-result s4t-sheets-' + view + '-view">' + SHEETS_ICONS[view] +
+                    '<h3 class="s4t-sheets-result-title">' + title + '</h3><p class="s4t-sheets-result-text">' + text + '</p></div>';
+            }
+
+            dialog.setAttribute('data-view', 'name');
             dialog.innerHTML = [
                 '<header class="s4t-sheets-header">',
-                '<div class="s4t-sheets-title-row">',
-                '<svg class="s4t-sheets-title-icon" viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="3" y1="9" x2="21" y2="9"/><line x1="3" y1="15" x2="21" y2="15"/><line x1="9" y1="3" x2="9" y2="21"/><line x1="15" y1="3" x2="15" y2="21"/></svg>',
+                '<span class="s4t-sheets-title-icon">' + SHEETS_ICONS.brand + '</span>',
                 '<h2 id="s4t-sheets-title">Push to Google Sheets</h2>',
-                '</div>',
-                '<button type="button" class="s4t-sheets-close-btn" aria-label="Close">✕</button>',
+                '<span class="s4t-sheets-step">Step 1 of 2</span>',
                 '</header>',
 
                 '<div class="s4t-sheets-body">',
-                // Explicit user confirmation warning
-                '<div class="s4t-sheets-warning-box">',
-                '<span class="s4t-sheets-warning-icon" aria-hidden="true">⚠️</span>',
-                '<div class="s4t-sheets-warning-content">',
-                '<strong>Are you sure this sheet name is correct?</strong> Otherwise another sheet will get updated.',
-                '</div>',
-                '</div>',
-
                 '<div class="s4t-sheets-field">',
                 '<label for="s4t-sheets-tab-input" class="s4t-sheets-field-title">Sheet Tab Name:</label>',
                 '<div class="s4t-sheets-input-wrap">',
                 '<input type="text" id="s4t-sheets-tab-input" class="s4t-sheets-input" value="' + s4tEscapeHtml(initialTab) + '" placeholder="e.g. 02 September 2026" required>',
-                '<button type="button" id="s4t-sheets-copy-tab-btn" class="s4t-sheets-copy-btn" title="Copy sheet tab name" aria-label="Copy sheet tab name">',
-                '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="8" y="8" width="12" height="13" rx="2"/><path d="M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h3"/></svg>',
-                '</button>',
+                '<button type="button" id="s4t-sheets-copy-tab-btn" class="s4t-sheets-copy-btn" data-tooltip="Copy sheet tab name" aria-label="Copy sheet tab name">' + SHEETS_ICONS.copy + '</button>',
                 '</div>',
+                // One message at a time: the missing URL, or the confirmation warning, or the empty name error.
+                hasUrl ? [
+                    '<div class="s4t-sheets-warning-box">',
+                    '<span class="s4t-sheets-warning-icon">' + SHEETS_ICONS.warn + '</span>',
+                    '<div class="s4t-sheets-warning-content">',
+                    '<strong>Are you sure, this sheet name is correct?</strong> Otherwise wrong sheet will get updated.',
+                    '</div>',
+                    '</div>',
+                    '<div class="s4t-sheets-error-banner" role="alert" hidden>',
+                    '<span class="s4t-sheets-banner-icon">' + SHEETS_ICONS.error + '</span>Please enter a sheet tab name.',
+                    '</div>'
+                ].join('') : urlStatusHtml,
                 '</div>',
-
-                urlStatusHtml,
 
                 '<div id="s4t-sheets-status-container" class="s4t-sheets-status-container" role="status" aria-live="polite"></div>',
                 '</div>',
 
                 '<footer class="s4t-sheets-footer">',
+                hasUrl ? urlStatusHtml : '',
                 '<button type="button" class="s4t-sheets-btn-cancel">Cancel</button>',
-                '<button type="button" id="s4t-sheets-confirm-btn" class="s4t-sheets-btn-confirm"' + (!hasUrl ? ' disabled title="Set Webhook URL in Sprint Helper Settings"' : '') + '>',
-                '<span class="s4t-sheets-btn-spinner" aria-hidden="true" hidden></span>',
-                '<span class="s4t-sheets-btn-text">Confirm & Push</span>',
+                // A disabled button gets no tooltip of its own, so the wrapper carries it.
+                '<span class="s4t-sheets-confirm-wrap"' + (!hasUrl ? ' data-tooltip="Set Webhook URL in Sprint Helper Settings"' : '') + '>',
+                '<button type="button" id="s4t-sheets-confirm-btn" class="s4t-sheets-btn-confirm"' + (!hasUrl ? ' disabled' : '') + '>',
+                SHEETS_ICONS.push,
+                'Confirm & Push',
                 '</button>',
+                '</span>',
+                '<button type="button" class="s4t-sheets-btn-back"></button>',
                 '</footer>'
             ].join('');
 
-            dialog.querySelector('.s4t-sheets-close-btn').onclick = close;
             dialog.querySelector('.s4t-sheets-btn-cancel').onclick = close;
 
             var openSettingsLink = dialog.querySelector('#s4t-open-settings-link');
@@ -383,12 +422,12 @@
                     if (!val) return;
                     function onCopied() {
                         copyBtn.classList.add('s4t-copied');
-                        copyBtn.setAttribute('title', 'Copied!');
-                        copyBtn.innerHTML = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>';
+                        copyBtn.setAttribute('data-tooltip', 'Copied!');
+                        copyBtn.innerHTML = SHEETS_ICONS.tick;
                         setTimeout(function () {
                             copyBtn.classList.remove('s4t-copied');
-                            copyBtn.setAttribute('title', 'Copy sheet tab name');
-                            copyBtn.innerHTML = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="8" y="8" width="12" height="13" rx="2"/><path d="M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h3"/></svg>';
+                            copyBtn.setAttribute('data-tooltip', 'Copy sheet tab name');
+                            copyBtn.innerHTML = SHEETS_ICONS.copy;
                         }, 1500);
                     }
                     if (navigator.clipboard && navigator.clipboard.writeText) {
@@ -409,35 +448,34 @@
                 };
             }
 
-            var confirmBtn = dialog.querySelector('#s4t-sheets-confirm-btn');
-            confirmBtn.onclick = function () {
-                var tabInput = dialog.querySelector('#s4t-sheets-tab-input');
-                var tabName = tabInput ? tabInput.value.trim() : '';
-                var statusContainer = dialog.querySelector('#s4t-sheets-status-container');
-                statusContainer.innerHTML = '';
+            var tabInput = dialog.querySelector('#s4t-sheets-tab-input');
 
+            function showNameError(show) {
+                var warning = dialog.querySelector('.s4t-sheets-warning-box');
+                if (!warning) return;
+                warning.hidden = show;
+                dialog.querySelector('.s4t-sheets-error-banner').hidden = !show;
+            }
+            tabInput.oninput = function () { showNameError(false); };
+
+            dialog.querySelector('.s4t-sheets-btn-back').onclick = function () {
+                showView('name');
+                tabInput.focus();
+            };
+
+            dialog.querySelector('#s4t-sheets-confirm-btn').onclick = function () {
+                var tabName = tabInput.value.trim();
+                showNameError(!tabName);
                 if (!tabName) {
-                    statusContainer.innerHTML = '<div class="s4t-sheets-error-banner"><span class="s4t-sheets-banner-icon">❌</span><div class="s4t-sheets-banner-text">Please enter a sheet tab name.</div></div>';
-                    if (tabInput) tabInput.focus();
-                    return;
-                }
-
-                if (!deploymentId) {
-                    statusContainer.innerHTML = '<div class="s4t-sheets-error-banner"><span class="s4t-sheets-banner-icon">❌</span><div class="s4t-sheets-banner-text">Webhook URL not set. Please <a href="#" id="s4t-err-settings-link" class="s4t-sheets-options-link">open Settings ⚙️</a> to set it.</div></div>';
-                    var errSettingsLink = dialog.querySelector('#s4t-err-settings-link');
-                    if (errSettingsLink) errSettingsLink.onclick = openSettings;
+                    tabInput.focus();
                     return;
                 }
 
                 // Save confirmed tab for current board
                 s4tSaveBoardSheetTab(boardId, tabName);
 
-                // UI loading state
-                confirmBtn.disabled = true;
-                confirmBtn.classList.add('s4t-btn-loading');
-                confirmBtn.querySelector('.s4t-sheets-btn-text').textContent = 'Pushing…';
-                var spinner = confirmBtn.querySelector('.s4t-sheets-btn-spinner');
-                if (spinner) spinner.hidden = false;
+                var tabLabel = '<strong>\'' + s4tEscapeHtml(tabName) + '\'</strong>';
+                showView('pushing', 'Finding sheet…', 'Looking for sheet tab ' + tabLabel);
 
                 s4tPushToGoogleSheet({
                     webhookUrl: deploymentId,
@@ -445,57 +483,37 @@
                     boardName: boardName,
                     developers: developers
                 }, function (result) {
-                    confirmBtn.disabled = false;
-                    confirmBtn.classList.remove('s4t-btn-loading');
-                    confirmBtn.querySelector('.s4t-sheets-btn-text').textContent = 'Confirm & Push';
-                    if (spinner) spinner.hidden = true;
-
                     if (result && result.success) {
-                        // Success: Show big green tickmark view and auto-close popup
-                        dialog.innerHTML = [
-                            '<div class="s4t-sheets-success-view">',
-                            '<div class="s4t-sheets-success-icon-wrap">',
-                            '<svg class="s4t-sheets-big-tick" viewBox="0 0 24 24" width="60" height="60" fill="none" stroke="#0f9d58" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">',
-                            '<circle cx="12" cy="12" r="10" fill="#e6f4ea" stroke="#0f9d58" stroke-width="2"/>',
-                            '<path d="M8 12.5l2.5 2.5L16 9" stroke="#0f9d58" stroke-width="2.5"/>',
-                            '</svg>',
-                            '</div>',
-                            '<h2 class="s4t-sheets-success-title">Successfully Pushed!</h2>',
-                            '<p class="s4t-sheets-success-subtitle">Sprint points updated in <strong>\'' + s4tEscapeHtml(result.matchedTab || tabName) + '\'</strong></p>',
-                            '</div>'
-                        ].join('');
+                        // The script finds the tab and updates it in one request, so "Pushing…" shows only once the tab is known to exist.
+                        var matchedLabel = '<strong>\'' + s4tEscapeHtml(result.matchedTab || tabName) + '\'</strong>';
+                        dialog.querySelector('.s4t-sheets-result-title').textContent = 'Pushing…';
+                        dialog.querySelector('.s4t-sheets-result-text').innerHTML = 'Updating sheet tab ' + matchedLabel;
                         setTimeout(function () {
-                            if (activeOverlay === overlay) close();
-                        }, 1800);
-                    } else {
-                        // Failure: Keep popup UI intact so user can check/change sheet name and retry
-                        var errorMsg = (result && result.message) || 'Unknown error occurred.';
-                        var handledReason = '';
-
-                        if (result && (result.errorType === 'not_found' || errorMsg.toLowerCase().includes('not found') || errorMsg.toLowerCase().includes('does not exist'))) {
-                            handledReason = 'Sheet tab <strong>\'' + s4tEscapeHtml(tabName) + '\'</strong> was not found in your spreadsheet.';
-                        } else if (result && result.errorType === 'timeout') {
-                            handledReason = 'Request timed out after 12 seconds. Please check your internet connection.';
-                        } else if (result && result.errorType === 'invalid_url') {
-                            handledReason = 'Invalid Webhook URL. Please check <a href="#" id="s4t-fail-settings-link" class="s4t-sheets-options-link">Settings ⚙️</a>.';
-                        } else {
-                            handledReason = s4tEscapeHtml(errorMsg);
-                        }
-
-                        statusContainer.innerHTML = [
-                            '<div class="s4t-sheets-error-banner">',
-                            '<span class="s4t-sheets-banner-icon">❌</span>',
-                            '<div class="s4t-sheets-banner-text">',
-                            '<strong>Push failed:</strong> ' + handledReason,
-                            '</div>',
-                            '</div>'
-                        ].join('');
-
-                        var failSettingsLink = dialog.querySelector('#s4t-fail-settings-link');
-                        if (failSettingsLink) failSettingsLink.onclick = openSettings;
-
-                        if (tabInput) tabInput.focus();
+                            showView('success', 'Successfully Pushed!', 'Sprint points updated in ' + matchedLabel);
+                            dialog.querySelector('.s4t-sheets-btn-cancel').focus();
+                        }, 1000);
+                        return;
                     }
+
+                    // Failure: say why; the back button returns to step 1 with the name still filled in
+                    var errorMsg = (result && result.message) || 'Unknown error occurred.';
+                    var notFound = !!result && (result.errorType === 'not_found' || errorMsg.toLowerCase().includes('not found') || errorMsg.toLowerCase().includes('does not exist'));
+                    var reason = s4tEscapeHtml(errorMsg);
+                    if (notFound) {
+                        reason = 'Sheet tab ' + tabLabel + ' was not found in your spreadsheet.';
+                    } else if (result && result.errorType === 'timeout') {
+                        reason = 'Request timed out after 12 seconds. Please check your internet connection.';
+                    } else if (result && result.errorType === 'invalid_url') {
+                        reason = 'Invalid Webhook URL. Please check <a href="#" id="s4t-fail-settings-link" class="s4t-sheets-options-link">Settings</a>.';
+                    }
+                    showView('failed', 'Push failed', reason);
+
+                    var failSettingsLink = dialog.querySelector('#s4t-fail-settings-link');
+                    if (failSettingsLink) failSettingsLink.onclick = openSettings;
+
+                    var backBtn = dialog.querySelector('.s4t-sheets-btn-back');
+                    backBtn.innerHTML = SHEETS_ICONS.back + (notFound ? 'Update Sheet Name' : 'Back');
+                    backBtn.focus();
                 });
             };
         }
@@ -503,15 +521,18 @@
         var currentId = s4tGetSheetsDeploymentId();
         renderDialog(currentId);
         overlay.appendChild(dialog);
-        document.body.appendChild(overlay);
+        // Same z-index as the shared tooltip, so stay before it or it would open behind this popup.
+        document.body.insertBefore(overlay, document.getElementById('s4t-icon-tooltip'));
         activeOverlay = overlay;
 
         overlay.onmousedown = function (e) {
-            if (e.target === overlay) close();
+            // From step 2 on, only the Close button (or Escape once finished) closes the popup.
+            if (e.target === overlay && dialog.getAttribute('data-view') === 'name') close();
         };
 
         $(document).off('keydown.s4tSheetsEsc').on('keydown.s4tSheetsEsc', function (e) {
             if (e.key === 'Escape' || e.keyCode === 27) {
+                if (dialog.getAttribute('data-view') === 'pushing') return;
                 close();
                 $(document).off('keydown.s4tSheetsEsc');
             }

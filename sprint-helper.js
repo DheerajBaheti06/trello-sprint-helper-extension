@@ -1488,6 +1488,7 @@ function renderMembersBurndownModal(data) {
 
     $(document).off('keydown.s4tEsc').on('keydown.s4tEsc', function (e) {
         if (e.key === 'Escape' || e.keyCode === 27) {
+            if (document.querySelector('#s4t-sheets-dialog[data-view="pushing"]')) return; // A push to Google Sheets is running.
             hideMembersBurndown();
         }
     });
@@ -4913,9 +4914,9 @@ var s4tOpenCardsList = (function () {
 /* Shared tooltips stay outside scroll containers and dismiss on pointer down. */
 (function () {
     if (typeof document === 'undefined') return;
-    var selector = '#s4t-preferences-launch, #s4t-eow-launch, #s4t-eow-dialog [data-tooltip], #s4t-members-modal [data-tooltip], .s4t-comment-navigator [data-tooltip], .s4t-comment-jumps [data-tooltip], .s4t-comment-layout-toggle[data-tooltip], .s4t-checklist-action, .s4t-card-copy[data-tooltip], .s4t-card-peek-copy-btn[data-tooltip], .s4t-peek-item-name[data-tooltip], #membersBurndownLink, #s4t-attention-controls [data-tooltip], #s4t-cards-launch, #s4t-attention-panel [data-tooltip], #s4t-cards-dialog [data-tooltip], #s4t-export-dialog [data-tooltip]';
+    var selector = '#s4t-preferences-launch, #s4t-eow-launch, #s4t-eow-dialog [data-tooltip], #s4t-members-modal [data-tooltip], .s4t-comment-navigator [data-tooltip], .s4t-comment-jumps [data-tooltip], .s4t-comment-layout-toggle[data-tooltip], .s4t-checklist-action, .s4t-card-copy[data-tooltip], .s4t-card-peek-copy-btn[data-tooltip], .s4t-peek-item-name[data-tooltip], #membersBurndownLink, #s4t-attention-controls [data-tooltip], #s4t-cards-launch, #s4t-attention-panel [data-tooltip], #s4t-cards-dialog [data-tooltip], #s4t-export-dialog [data-tooltip], #s4t-sheets-dialog [data-tooltip]';
     // Popups already converted to the main theme get the Settings-style bubble.
-    var modern = '#s4t-members-modal, #s4t-attention-panel, #s4t-cards-dialog, #s4t-eow-dialog, #s4t-export-dialog, .s4t-card-peek-popover';
+    var modern = '#s4t-members-modal, #s4t-attention-panel, #s4t-cards-dialog, #s4t-eow-dialog, #s4t-export-dialog, #s4t-sheets-dialog, .s4t-card-peek-popover';
     var tip, owner, timer, leaveTimer, fadeTimer, pinned = false;
     function hide(keep) { // keep === true: the bubble is about to glide to another control
         clearTimeout(timer); clearTimeout(leaveTimer); pinned = false;
@@ -5482,7 +5483,7 @@ function s4tCommentSearchSpans(text, query) {
         var cardSelector = '[data-testid="card-back"], [data-testid="card-back-container"], .card-detail-window, .window, [role="dialog"], dialog';
         var nextScope = title && title.closest(cardSelector);
         if (!nextScope) nextScope = Array.from(document.querySelectorAll(cardSelector)).find(function (node) {
-            return !node.closest('#s4t-cards-overlay, #s4t-attention-panel, #s4t-modal-overlay') &&
+            return !node.closest('[id^="s4t-"]') && // Our own popups are not cards.
                 (node.matches(cardSelector) || !!node.querySelector('[data-testid="card-back-title"], [data-testid="card-back-header"], .card-detail-title'));
         });
         if (!nextScope) { removeBar(); clearHighlights(); matches = []; active = -1; scope = null; return; }
