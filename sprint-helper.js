@@ -2762,6 +2762,36 @@ function s4tCardsNativeSelection(boardData, query, renderedShortLinks) {
     try { pinned = [].concat(JSON.parse(localStorage.getItem('s4t-attention-pinned')) || []); } catch (_) { }
     var memberFilters = [], labelFilters = [], matchAll = false, switching = false, nativeBlocked = false, dataWaiters = [];
     var evaluateAttention = s4tCreateAttentionEvaluator(), wasCompacted = false;
+    function liveListId(listNode) {
+        var holder = listNode.closest('[data-list-id]');
+        var id = holder ? holder.getAttribute('data-list-id') : listNode.getAttribute('data-id');
+        if (data.lists.some(function (list) { return list.id === id; })) return id;
+        var title = listNode.querySelector('[data-testid="list-name"], [data-testid="list-title"], textarea[data-testid="list-name-textarea"], .list-header-name-assist, .js-list-name-assist, .list-header-target-name, textarea.list-header-name');
+        if (!title) return null;
+        var clone = title.cloneNode(true);
+        clone.querySelectorAll('.list-total').forEach(function (node) { node.remove(); });
+        var name = s4tAttentionNormalizeName(title.value || clone.textContent);
+        var matches = data.lists.filter(function (list) { return s4tAttentionNormalizeName(list.name) === name; });
+        return matches.length === 1 ? matches[0].id : null; // Never infer ownership from duplicate titles.
+    }
+    // A card moved on the board is judged by its new list right away, not after Refresh.
+    function followMovedCards() {
+        var shownIn = {}, moved = false;
+        document.querySelectorAll(S4T_LIST_SEL).forEach(function (listNode) {
+            var id = liveListId(listNode);
+            if (id) listNode.querySelectorAll(S4T_CARD_SEL).forEach(function (card) {
+                var link = card.matches('a[href*="/c/"]') ? card : card.querySelector('a[href*="/c/"]');
+                var match = link && (link.getAttribute('href') || '').match(/\/c\/([A-Za-z0-9]+)/);
+                // A card shown in two lists (a mirror) keeps the list Trello gave for it.
+                if (match) shownIn[match[1]] = match[1] in shownIn && shownIn[match[1]] !== id ? null : id;
+            });
+        });
+        data.cards.forEach(function (card) {
+            var id = shownIn[card.shortLink];
+            if (id && id !== card.idList) { card.idList = id; moved = true; }
+        });
+        if (moved) evaluateAttention = s4tCreateAttentionEvaluator(); // The old one remembers results for the old lists.
+    }
     function attentionResult() {
         if (!data) return { index: {}, ids: [], count: 0 };
         var result = evaluateAttention(data, { required: required, requiredComments: requiredComments, largePoints: largePoints, selected: selected.filter(function (key) { return key !== 'missingComments' || data.s4tCommentsLoaded; }), excluded: excluded, members: memberFilters, labels: labelFilters, matchAll: matchAll });
@@ -2770,18 +2800,7 @@ function s4tCardsNativeSelection(boardData, query, renderedShortLinks) {
         // Apply list exclusions to that live position without changing the cached evaluator.
         var hidden = new Set(), index = Object.assign({}, result.index);
         document.querySelectorAll(S4T_LIST_SEL).forEach(function (listNode) {
-            var id = listNode.getAttribute('data-list-id') || listNode.getAttribute('data-id');
-            if (!data.lists.some(function (list) { return list.id === id; })) {
-                var title = listNode.querySelector('[data-testid="list-name"], [data-testid="list-title"], textarea[data-testid="list-name-textarea"], .list-header-name-assist, .js-list-name-assist, .list-header-target-name, textarea.list-header-name');
-                if (!title) return;
-                var clone = title.cloneNode(true);
-                clone.querySelectorAll('.list-total').forEach(function (node) { node.remove(); });
-                var name = s4tAttentionNormalizeName(title.value || clone.textContent);
-                var matches = data.lists.filter(function (list) { return s4tAttentionNormalizeName(list.name) === name; });
-                if (matches.length !== 1) return; // Never infer ownership from duplicate titles.
-                id = matches[0].id;
-            }
-            if (!excluded.includes(id)) return;
+            if (!excluded.includes(liveListId(listNode))) return;
             listNode.querySelectorAll(S4T_CARD_SEL).forEach(function (card) {
                 var link = card.matches('a[href*="/c/"]') ? card : card.querySelector('a[href*="/c/"]');
                 var match = link && (link.getAttribute('href') || '').match(/\/c\/([A-Za-z0-9]+)/);
@@ -3193,6 +3212,7 @@ function s4tCardsNativeSelection(boardData, query, renderedShortLinks) {
         var nativeActive = (active() || panel) ? nativeFiltersActive() : false;
         nativeBlocked = active() && nativeActive;
         var filterActive = !!(active() && !nativeBlocked && data);
+        if (filterActive) followMovedCards();
         var result = attentionResult(), index = result.index, count = result.count;
         var changed = false, hiddenNodes = new Set();
         (filterActive ? document.querySelectorAll(S4T_CARD_SEL) : []).forEach(function (el) {
