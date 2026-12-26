@@ -94,7 +94,7 @@ test('closed board and cross-board header list badge pushes left without clashin
     assert.ok(css.includes('.s4t-card-header-board-badge'), 'includes closed-board header board/list badge styling');
     assert.ok(css.includes('order: -2 !important') && css.includes('margin-right: auto !important'), 'pushes board/list badge to the far left away from right action buttons');
     assert.ok(commentLayout.includes('flex-wrap:nowrap!important'), 'comment layout enforces flex-wrap nowrap');
-    assert.ok(commentLayout.includes('min-width:130px'), 'comment navigator allows flexible min-width');
+    assert.ok(commentLayout.includes('min-width:96px'), 'comment navigator allows flexible min-width');
     assert.ok(sprintHelper.includes('isBoardBadge'), 'sprint-helper detects board/list badge in header when Cover action is absent');
 });
 

@@ -214,8 +214,8 @@ var s4tPreferences = (function () {
             tip.textContent = note.textContent;
             var box = tipHost.getBoundingClientRect(), width = tip.offsetWidth, height = tip.offsetHeight, center = box.left + box.width / 2;
             var left = Math.max(8, Math.min(center - width / 2, window.innerWidth - width - 8)), below = box.top - height - 10 < 8;
-            tip.style.left = left + 'px';
-            tip.style.top = (below ? box.bottom + 10 : box.top - height - 10) + 'px';
+            tip.style.left = Math.round(left) + 'px';
+            tip.style.top = Math.round(below ? box.bottom + 10 : box.top - height - 10) + 'px';
             tip.style.setProperty('--s4t-pref-tip-arrow', (center - left) + 'px');
             tip.classList.toggle('is-below', below);
             tip.classList.add('is-visible');

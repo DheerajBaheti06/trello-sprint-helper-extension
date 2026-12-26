@@ -457,7 +457,7 @@
 #s4t-attention-controls #s4t-attention-clear { border-left-color: var(--ds-border, rgba(128,128,128,.4)); }
 
 
-#s4t-attention-notice { position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%); z-index: 11000; padding: 12px 18px; border-radius: 8px; max-width: min(600px, 90vw); background: var(--ds-surface-overlay, #fff); color: var(--ds-text, #172b4d); box-shadow: 0 4px 20px #091e4240; font: 14px/1.5 sans-serif; }
+#s4t-attention-notice { position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%); z-index: 11000; width: max-content; max-width: min(600px, 90vw); }
 
 
 #s4t-attention-controls #s4t-cards-launch { margin-left: 4px; border-left: 1px solid var(--ds-border, rgba(128,128,128,.4)); border-radius: 0 3px 3px 0; }
@@ -611,10 +611,6 @@
 
 .s4t-checklist-actions { display: inline-flex; flex-direction: column; align-items: stretch; gap: 2px; flex: 0 0 auto; vertical-align: top; }
 .s4t-checklist-actions > button, .s4t-checklist-actions > a { margin: 0 !important; text-align: center; }
-.s4t-checklist-action { padding: 4px 10px; margin: 0; border: 0; border-radius: 6px; cursor: pointer; background: var(--ds-background-neutral, #f4f4f5); color: var(--ds-text, #27272a); font: inherit; }
-.s4t-checklist-action:hover { background: var(--ds-background-neutral-hovered, #e4e4e7); }
-.s4t-checklist-action:disabled { opacity: .6; cursor: wait; }
-.s4t-checklist-action:focus-visible { outline: 2px solid #14b8a6; outline-offset: 2px; }
 .s4t-checklist-status { font-size: 12px; color: var(--ds-text-danger, #c9372c); }
 .s4t-comments-heading-row { display: flex !important; align-items: center !important; flex-wrap: nowrap !important; gap: 8px; }
 .s4t-comments-heading-title, .s4t-comments-heading-details { flex: 0 0 auto; white-space: nowrap; margin-block: 0 !important; }
@@ -626,13 +622,13 @@
 .s4t-comment-navigator button:hover { background: var(--ds-background-neutral-hovered, #e4e4e7); }
 .s4t-comment-navigator button:disabled { opacity: .4; cursor: default; }
 .s4t-comment-navigator [hidden] { display: none !important; }
-.s4t-comment-navigator :focus-visible { outline: 2px solid #14b8a6; outline-offset: 1px; }
+.s4t-comment-navigator :focus-visible { outline: 2px solid var(--s4t-ui-accent); outline-offset: 1px; }
 .s4t-comment-match-count { flex: 0 0 auto; white-space: nowrap; padding: 0 4px; color: var(--ds-text-subtle, #71717a); font-variant-numeric: tabular-nums; }
 h3.s4t-comment-heading-match { background: var(--ds-background-warning, #fff3c4) !important; color: var(--ds-text-warning, #7f5f01) !important; border-radius: 3px; scroll-margin: 100px; }
 h3.s4t-comment-heading-current { outline: 2px solid var(--ds-border-warning, #e2b203); outline-offset: 2px; }
 .s4t-comments-title { display: inline-flex; vertical-align: middle; }
 
-@media (max-width: 600px) { .s4t-comment-navigator .s4t-comment-match-count { display: none; } .s4t-comments-heading-row { gap: 4px; } }
+@media (max-width: 600px) { .s4t-comments-heading-row { gap: 4px; } }
 
 ::highlight(s4t-comment-matches) { background-color: #ffe08a; color: #332500; }
 ::highlight(s4t-comment-current) { background-color: #ff9e43; color: #291500; text-decoration: underline; }
@@ -641,7 +637,10 @@ h3.s4t-comment-heading-current { outline: 2px solid var(--ds-border-warning, #e2
 
 /* Compact comment search directly before the card toolbar's Cover action. */
 .s4t-card-header-search { display: flex; align-items: center; flex: 0 1 auto; width: max-content; max-width: calc(100vw - 220px); min-width: 0; height: 32px; max-height: 32px; overflow-x: auto; scrollbar-width: none; padding: 0; margin: 0 8px 0 auto; align-self: center; box-sizing: border-box; flex-wrap: nowrap !important; }
-.s4t-card-header-search .s4t-comment-navigator { flex: 0 1 240px; min-width: 130px; max-width: 240px; width: 240px; height: 32px; }
+.s4t-card-header-search .s4t-comment-navigator { flex: 0 1 240px; min-width: 96px; max-width: 240px; width: 240px; height: 32px; container-type: inline-size; }
+/* When Trello adds items to this row, the search gives up its arrows, then its counter (Enter still moves), never the text. */
+@container (max-width: 190px) { .s4t-comment-navigator button { display: none; } }
+@container (max-width: 140px) { .s4t-comment-navigator .s4t-comment-match-count { display: none; } }
 .s4t-comment-search-slot { flex-wrap: nowrap !important; }
 
 /* When a board/list badge appears in header actions (e.g. on closed boards or cross-board cards opened from search/links),
@@ -816,7 +815,7 @@ textarea[data-testid="card-name-input"],
 
 #s4t-attention-panel [data-copy-value], #s4t-members-modal [data-copy-value], #s4t-export-dialog [data-copy-value] { cursor:pointer; user-select:none; }
 #s4t-attention-panel [data-copy-value]:focus-visible, #s4t-members-modal [data-copy-value]:focus-visible, #s4t-export-dialog [data-copy-value]:focus-visible { outline:2px solid var(--ds-border-focused,#388bff); outline-offset:2px; }
-.s4t-metric-toast { position:fixed; bottom:24px; left:50%; transform:translateX(-50%); z-index:2147483647; padding:8px 14px; border-radius:8px; background:var(--ds-surface-overlay,#fff); color:var(--ds-text,#172b4d); box-shadow:0 4px 16px #0003; font-size:13px; pointer-events:none; }
+.s4t-metric-toast { position:fixed; bottom:24px; left:50%; transform:translateX(-50%); z-index:2147483647; pointer-events:none; }
 
 /* Copy celebration stays on the selected metric without moving nearby content. */
 #s4t-attention-panel [data-copy-value].s4t-metric-copied,
@@ -853,8 +852,6 @@ textarea[data-testid="card-name-input"],
 
 .s4t-metric-toast.s4t-metric-toast-success {
     display:flex; align-items:center; gap:8px;
-    background:var(--ds-background-success,#dcfff1);
-    color:var(--ds-text-success,#216e4e); font-weight:600;
     animation:s4t-metric-toast-pop 500ms ease-out;
 }
 .s4t-metric-toast-success::before {
@@ -873,7 +870,6 @@ textarea[data-testid="card-name-input"],
 
 #s4t-icon-tooltip .s4t-help-section span { white-space:pre-line; }
 
-.s4t-checklist-actions > .s4t-checklist-action { width:100%; min-width:104px; white-space:nowrap; padding:5px 12px; }
 /* ==========================================================================
    Settings popup
    Theme: slim teal header, neutral canvas, phone-style quick-setting widgets.
@@ -951,7 +947,7 @@ textarea[data-testid="card-name-input"],
     --s4t-pref-accent: #14b8a6;
     --s4t-pref-accent-soft: rgba(20, 184, 166, 0.14);
     --s4t-pref-tip-bg: #e6edf3;
-    --s4t-pref-tip-text: #101214;
+    --s4t-pref-tip-text: #000000;
     --s4t-pref-accent-border: rgba(20, 184, 166, 0.30);
     --s4t-pref-sheets-soft: rgba(16, 163, 92, 0.16);
     --s4t-pref-sheets-border: rgba(75, 206, 151, 0.30);
@@ -1316,13 +1312,13 @@ textarea[data-testid="card-name-input"],
     z-index: 2;
     box-sizing: border-box;
     width: max-content;
-    max-width: min(236px, calc(100vw - 16px));
+    max-width: min(264px, calc(100vw - 16px));
     padding: 9px 13px;
     border-radius: 12px;
     background: var(--s4t-pref-tip-bg);
     color: var(--s4t-pref-tip-text);
     box-shadow: 0 8px 24px rgba(9, 30, 66, 0.28);
-    font: 500 12.5px/1.45 var(--s4t-font-family, system-ui, sans-serif);
+    font: 600 14px/1.45 var(--s4t-font-family, system-ui, sans-serif);
     text-align: center;
     text-wrap: pretty;
     pointer-events: none;
@@ -1960,8 +1956,6 @@ textarea[data-testid="card-name-input"],
 
 #s4t-preferences-rules { margin:0 18px 12px; color:var(--ds-link,#0c66e4); background:transparent; border:0; cursor:pointer; text-decoration:underline; }
 
-.s4t-comment-navigator .s4t-comment-jump { background:transparent; opacity:.65; }
-.s4t-comment-navigator .s4t-comment-jump:hover, .s4t-comment-navigator .s4t-comment-jump:focus-visible { background:transparent; opacity:1; color:var(--ds-link,#0c66e4); }
 
 #s4t-board-tools #s4t-eow-launch { margin:0!important; border-radius:6px!important; }
 .s4t-comment-jumps { position:fixed; width:30px; height:60px; margin:0; z-index:100; display:flex; flex-direction:column; gap:4px; pointer-events:none; }
@@ -1973,7 +1967,6 @@ textarea[data-testid="card-name-input"],
 
 /* Compact checklist action stays in normal flow beside the native Delete action. */
 .s4t-checklist-actions { position:static; transform:none; display:inline-flex; vertical-align:middle; margin:0 6px 0 0; align-items:center; }
-.s4t-checklist-actions > input.s4t-checklist-action { width:16px; min-width:16px; height:16px; padding:0; margin:0; accent-color:var(--ds-background-brand-bold,#0c66e4); }
 .s4t-card-copy { display:inline-flex; align-items:center; justify-content:center; width:26px; height:26px; padding:4px; border:0; border-radius:6px; background:var(--ds-surface-overlay,#fff); color:var(--ds-text-subtle,#626f86); cursor:pointer; flex-shrink:0; }
 .s4t-card-copy:hover { color:var(--ds-text,#172b4d); background:var(--ds-background-neutral-hovered,#dcdfe4); }
 .s4t-card-copy[data-copied] { color:var(--ds-text-success,#216e4e); }
@@ -1998,6 +1991,16 @@ textarea[data-testid="card-name-input"],
 .s4t-card-copy-comment[data-copied] { color:var(--ds-text-success,#216e4e); background:var(--ds-background-success,#dcfff1); animation:s4t-share-copied .3s ease-out; }
 @media(prefers-reduced-motion:reduce) { .s4t-card-copy-comment { transition:none; animation:none; } }
 
+/* Main theme for the small tools in a card, the short messages and the confirm box. */
+:is(.s4t-card-copy, .s4t-comment-layout-toggle, .s4t-comment-jumps, .s4t-comment-navigator, .s4t-checklist-action, .s4t-card-toast, .s4t-metric-toast, #s4t-attention-notice, #s4t-confirm) {
+    --s4t-ui-accent:#0f766e; --s4t-ui-on-accent:#fff; --s4t-ui-accent-soft:rgba(15,118,110,.1); --s4t-ui-box:#7a869a;
+    --s4t-ui-text:#172b4d; --s4t-ui-muted:#44546f; --s4t-ui-danger:#c9372c; --s4t-ui-tip-bg:#172b4d; --s4t-ui-tip-text:#fff;
+}
+:is([data-color-mode="dark"], [data-theme="dark"], .theme-dark, .dark-theme) :is(.s4t-card-copy, .s4t-comment-layout-toggle, .s4t-comment-jumps, .s4t-comment-navigator, .s4t-checklist-action, .s4t-card-toast, .s4t-metric-toast, #s4t-attention-notice, #s4t-confirm) {
+    --s4t-ui-accent:#14b8a6; --s4t-ui-on-accent:#101214; --s4t-ui-accent-soft:rgba(20,184,166,.14); --s4t-ui-box:#8696a7;
+    --s4t-ui-text:#e6edf3; --s4t-ui-muted:#c3ced9; --s4t-ui-danger:#f87171; --s4t-ui-tip-bg:#e6edf3; --s4t-ui-tip-text:#101214;
+}
+
 /* Shared card-tool design: compact controls with stable geometry in either theme. */
 .s4t-card-copy.s4t-card-copy,
 .s4t-comment-layout-toggle.s4t-comment-layout-toggle,
@@ -2011,41 +2014,60 @@ textarea[data-testid="card-name-input"],
 .s4t-card-copy.s4t-card-copy:hover,
 .s4t-comment-layout-toggle.s4t-comment-layout-toggle:hover,
 .s4t-comment-jumps button:hover {
-    background:var(--ds-background-selected,#e9f2ff); color:var(--ds-text-selected,#0055cc);
-    border-color:var(--ds-border-selected,#0c66e4); box-shadow:0 2px 6px #00000020;
+    background:color-mix(in srgb,var(--s4t-ui-accent) 14%,var(--ds-surface-overlay,#fff)); color:var(--s4t-ui-accent);
+    border-color:var(--s4t-ui-accent); box-shadow:0 2px 6px #00000020;
 }
 .s4t-card-copy.s4t-card-copy:active,
 .s4t-comment-layout-toggle.s4t-comment-layout-toggle:active,
 .s4t-comment-jumps button:active { transform:scale(.94); }
 .s4t-card-copy.s4t-card-copy:focus-visible,
 .s4t-comment-layout-toggle.s4t-comment-layout-toggle:focus-visible,
-.s4t-comment-jumps button:focus-visible { outline:2px solid var(--ds-border-focused,#388bff); outline-offset:2px; }
-.s4t-card-copy svg,.s4t-comment-layout-toggle svg,.s4t-comment-jumps svg { width:16px; height:16px; flex-shrink:0; }
+.s4t-comment-jumps button:focus-visible { outline:2px solid var(--s4t-ui-accent); outline-offset:2px; }
+.s4t-card-copy svg,.s4t-comment-layout-toggle svg,.s4t-comment-jumps svg { width:16px; height:16px; flex-shrink:0; transition:transform .24s cubic-bezier(.34,1.56,.64,1); }
+.s4t-card-copy:hover svg { transform:scale(1.12) rotate(-6deg); }
+.s4t-comment-layout-toggle:hover svg { transform:scale(1.12); }
+[data-comment-jump="top"]:hover svg { transform:translateY(-2px); }
+[data-comment-jump="bottom"]:hover svg { transform:translateY(2px); }
 .s4t-comment-layout-toggle.s4t-comment-layout-toggle[aria-pressed="true"] {
-    color:var(--ds-text-selected,#0055cc); background:var(--ds-background-selected,#e9f2ff);
-    border-color:var(--ds-border-selected,#0c66e4); box-shadow:inset 0 0 0 1px var(--ds-border-selected,#0c66e4);
+    color:var(--s4t-ui-accent); background:color-mix(in srgb,var(--s4t-ui-accent) 14%,var(--ds-surface-overlay,#fff));
+    border-color:var(--s4t-ui-accent); box-shadow:inset 0 0 0 1px var(--s4t-ui-accent);
 }
 .s4t-review-marker.s4t-review-marker[aria-pressed="true"] {
     color:var(--ds-text-danger,#ae2a19); background:var(--ds-background-danger,#ffedeb); border-color:var(--ds-border-danger,#f87462); box-shadow:none;
 }
 .s4t-card-copy.s4t-card-copy[data-copied] {
-    color:var(--ds-text-success,#216e4e); background:var(--ds-background-success,#dcfff1);
-    border-color:var(--ds-border-success,#4bce97); animation:s4t-share-copied .28s ease-out;
+    color:var(--s4t-ui-on-accent); background:var(--s4t-ui-accent);
+    border-color:var(--s4t-ui-accent); font-weight:700; animation:s4t-share-copied .28s ease-out;
 }
 .s4t-card-copy.s4t-card-copy:disabled,.s4t-comment-layout-toggle.s4t-comment-layout-toggle:disabled { opacity:.5; cursor:wait; transform:none; }
 .s4t-comment-navigator { border-radius:8px; transition:border-color .16s,box-shadow .16s; }
-.s4t-comment-navigator:focus-within { border-color:var(--ds-border-focused,#388bff); box-shadow:0 0 0 2px var(--ds-background-selected,#e9f2ff); }
+.s4t-comment-navigator:focus-within { border-color:var(--s4t-ui-accent); box-shadow:0 0 0 2px var(--s4t-ui-accent-soft); }
 .s4t-comment-navigator button { border-radius:6px; transition:color .16s,background .16s; }
-.s4t-checklist-action { transition:box-shadow .16s,opacity .16s; }
-.s4t-checklist-action:hover { box-shadow:0 0 0 4px var(--ds-background-selected,#e9f2ff); }
-.s4t-card-toast {
-    position:fixed; z-index:120; box-sizing:border-box; max-width:min(320px,80vw);
-    padding:9px 14px; border-radius:10px; border:1px solid var(--ds-border-success,#4bce97);
-    color:var(--ds-text-success,#216e4e); background:var(--ds-background-success,#dcfff1);
-    box-shadow:0 4px 16px #0003; font:500 13px/1.4 var(--s4t-font-family, system-ui, sans-serif); pointer-events:none;
-    animation:s4t-card-toast-in .18s ease-out;
+/* Check All: the theme's tick box, in the size and place of the old one. */
+.s4t-checklist-actions > input.s4t-checklist-action {
+    appearance:none; position:relative; box-sizing:border-box; width:16px; min-width:16px; height:16px; margin:0; padding:0;
+    border:1.5px solid var(--s4t-ui-box); border-radius:5px; background:transparent; cursor:pointer;
+    transition:background-color .16s ease,border-color .16s ease,box-shadow .16s ease,opacity .16s ease;
 }
-.s4t-card-toast-error { color:var(--ds-text-danger,#ae2a19); background:var(--ds-background-danger,#ffedeb); border-color:var(--ds-border-danger,#f87462); }
+.s4t-checklist-actions > input.s4t-checklist-action::before {
+    content:""; position:absolute; inset:-.5px; background:var(--s4t-ui-on-accent); transform:scale(0); transition:transform .2s cubic-bezier(.34,1.56,.64,1);
+    mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23000' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m3.5 8.5 3 3 6-6.5'/%3E%3C/svg%3E") center / 100% no-repeat;
+}
+.s4t-checklist-actions > input.s4t-checklist-action:hover { border-color:var(--s4t-ui-accent); box-shadow:0 0 0 4px var(--s4t-ui-accent-soft); }
+.s4t-checklist-actions > input.s4t-checklist-action:focus-visible { outline:2px solid var(--s4t-ui-accent); outline-offset:2px; }
+.s4t-checklist-actions > input.s4t-checklist-action:is(:checked,:indeterminate) { border-color:var(--s4t-ui-accent); background:var(--s4t-ui-accent); }
+.s4t-checklist-actions > input.s4t-checklist-action:is(:checked,:indeterminate)::before { transform:scale(1); }
+/* Some items done: a dash. */
+.s4t-checklist-actions > input.s4t-checklist-action:indeterminate::before { mask:linear-gradient(#000,#000) center / 8px 2px no-repeat; }
+.s4t-checklist-actions > input.s4t-checklist-action:disabled { opacity:.6; cursor:wait; }
+/* Short messages: a dark pill in light mode, a light one in dark mode. */
+.s4t-card-toast, .s4t-metric-toast, #s4t-attention-notice {
+    box-sizing:border-box; padding:9px 18px; border:0; border-radius:20px;
+    background:var(--s4t-ui-tip-bg); color:var(--s4t-ui-tip-text); box-shadow:0 6px 20px rgba(0,0,0,.25);
+    font:600 14px/1.45 var(--s4t-font-family, system-ui, sans-serif); text-align:center;
+}
+.s4t-card-toast { position:fixed; z-index:120; max-width:min(320px,80vw); pointer-events:none; animation:s4t-card-toast-in .18s ease-out; }
+.s4t-card-toast-error { background:var(--s4t-ui-danger); color:var(--s4t-ui-on-accent); }
 .s4t-card-toast.s4t-screen-toast {
     position: fixed !important;
     left: 50% !important;
@@ -2060,13 +2082,47 @@ textarea[data-testid="card-name-input"],
 @keyframes s4t-card-toast-in { from { opacity:0; } to { opacity:1; } }
 @media(prefers-reduced-motion:reduce) {
     .s4t-card-copy.s4t-card-copy,.s4t-comment-layout-toggle.s4t-comment-layout-toggle,.s4t-comment-jumps button,
-    .s4t-comment-navigator,.s4t-comment-navigator button,.s4t-checklist-action,.s4t-card-toast { animation:none!important; transition:none!important; }
+    .s4t-comment-navigator,.s4t-comment-navigator button,.s4t-checklist-action,.s4t-checklist-action::before,.s4t-card-toast { animation:none!important; transition:none!important; }
+    :is(.s4t-card-copy,.s4t-comment-layout-toggle,.s4t-comment-jumps) svg { transform:none!important; transition:none!important; }
 }
+
+/* Confirm box: asks before a draft is replaced, Attention is cleared or a CSV loses its dropdowns. */
+#s4t-confirm {
+    --s4t-cf-band:#0f766e; --s4t-cf-canvas:#f4f5f7; --s4t-cf-card:#fff; --s4t-cf-tile:#f4f5f7; --s4t-cf-hover:#ebecf0; --s4t-cf-border:#dfe1e6; --s4t-cf-text:#172b4d; --s4t-cf-muted:#44546f;
+    position:fixed; inset:0; box-sizing:border-box; width:min(460px,calc(100vw - 24px)); height:fit-content; max-height:calc(100vh - 24px); margin:auto; padding:0; overflow:auto; scrollbar-width:thin; scrollbar-color:var(--s4t-ui-box) transparent;
+    border:0; border-radius:20px; background:var(--s4t-cf-canvas); color:var(--s4t-cf-text); box-shadow:0 24px 60px rgba(9,30,66,.28),0 4px 16px rgba(9,30,66,.1);
+    font:15px/1.5 var(--s4t-font-family, system-ui, sans-serif); text-align:left; animation:s4t-confirm-open .26s cubic-bezier(.16,1,.3,1);
+}
+:is([data-color-mode="dark"], [data-theme="dark"], .theme-dark, .dark-theme) #s4t-confirm {
+    --s4t-cf-band:color-mix(in srgb, #0f766e 62%, #101214); --s4t-cf-canvas:#181c20; --s4t-cf-card:#22272b; --s4t-cf-tile:#2e353b; --s4t-cf-hover:#38414a; --s4t-cf-border:#343d46; --s4t-cf-text:#e6edf3; --s4t-cf-muted:#c3ced9;
+    box-shadow:0 28px 72px rgba(0,0,0,.72),0 0 0 1px #343d46;
+}
+#s4t-confirm::backdrop { background:rgba(9,30,66,.42); animation:s4t-card-toast-in .18s ease-out; }
+:is([data-color-mode="dark"], [data-theme="dark"], .theme-dark, .dark-theme) #s4t-confirm::backdrop { background:rgba(0,0,0,.6); }
+#s4t-confirm header { display:flex; align-items:center; gap:12px; height:auto; padding:12px 20px; background:var(--s4t-cf-band); color:#fff; }
+#s4t-confirm header span { display:inline-flex; align-items:center; justify-content:center; flex-shrink:0; width:34px; height:34px; border-radius:10px; background:#fff; color:#0f766e; }
+#s4t-confirm header svg { animation:s4t-confirm-icon .5s ease-out .12s; }
+#s4t-confirm h2 { margin:0; color:inherit; font-size:19px; font-weight:700; line-height:1.2; letter-spacing:-.015em; }
+#s4t-confirm-text { margin:14px 20px; padding:14px 16px; border:1px solid var(--s4t-cf-border); border-radius:16px; background:var(--s4t-cf-card); }
+#s4t-confirm-text strong { display:block; color:var(--s4t-cf-text); font-size:16px; font-weight:700; line-height:1.4; }
+#s4t-confirm-text p { margin:6px 0 0; color:var(--s4t-cf-muted); font-size:15px; line-height:1.5; }
+#s4t-confirm footer { display:flex; flex-wrap:wrap; justify-content:flex-end; gap:10px; padding:9px 20px; border-top:1px solid var(--s4t-cf-border); background:var(--s4t-cf-card); }
+#s4t-confirm button { box-sizing:border-box; width:auto; min-height:0; height:36px; margin:0; padding:0 16px; border:1px solid var(--s4t-ui-box); border-radius:8px; background:var(--s4t-cf-tile); box-shadow:none; color:var(--s4t-cf-text); font:600 14.5px/1 var(--s4t-font-family, system-ui, sans-serif); cursor:pointer; transition:background-color .15s ease,filter .15s ease,transform .15s ease; }
+#s4t-confirm button:hover { background:var(--s4t-cf-hover); }
+#s4t-confirm button[value="yes"] { border-color:#0f766e; background:#0f766e; color:#fff; }
+#s4t-confirm button[value="yes"]:hover { filter:brightness(1.1); transform:translateY(-1px); }
+#s4t-confirm button:active { transform:scale(.97); }
+#s4t-confirm button:focus-visible { outline:2px solid var(--s4t-ui-accent); outline-offset:2px; }
+@keyframes s4t-confirm-open { from { opacity:0; transform:translateY(10px) scale(.98); } }
+@keyframes s4t-confirm-icon { 25%,75% { transform:rotate(-9deg); } 50% { transform:rotate(9deg); } }
+@media(prefers-reduced-motion:reduce) { #s4t-confirm, #s4t-confirm::backdrop, #s4t-confirm * { animation:none!important; transition:none!important; } }
 
 /* Out-of-flow anchor never alters native comment spacing, flex/grid gaps, or float layout. */
 .s4t-comment-copy-host { position:relative; }
 .s4t-comment-copy-dock { position:absolute; top:0; right:0; display:block; width:0; height:0; min-width:0; min-height:0; margin:0; padding:0; border:0; overflow:visible; pointer-events:none; }
 .s4t-comment-copy-dock > .s4t-card-copy-comment { position:absolute; top:4px; right:0; left:auto; margin:0; z-index:5; }
+/* A comment that starts with a heading has no empty space above it. */
+[data-s4t-comment-copy-source] :is(h1,h2,h3,h4,h5,h6):not(:is(h1,h2,h3,h4,h5,h6,p,ul,ol,div,pre,table,blockquote,hr) ~ *) { margin-top:0!important; }
 
 /* The whole comment search control is one surface, including focused input. */
 .s4t-comment-navigator input[type="search"],
@@ -2074,14 +2130,16 @@ textarea[data-testid="card-name-input"],
 .s4t-comment-navigator input[type="search"]:focus {
     appearance:none; background:transparent!important; border:0!important;
     box-shadow:none!important; outline:none!important; border-radius:0;
-    color:inherit; font-size:14px!important; line-height:20px; padding:3px 6px;
+    color:var(--s4t-ui-text)!important; font:600 15px/20px var(--s4t-font-family, system-ui, sans-serif)!important; padding:3px 6px;
 }
-.s4t-comment-navigator input[type="search"]::placeholder { color:var(--ds-text-subtle,#626f86); opacity:1; }
-.s4t-comment-navigator .s4t-comment-match-count { font-size:12px; background:transparent; }
+.s4t-comment-navigator input[type="search"]::placeholder { color:var(--s4t-ui-muted); font-weight:500; opacity:1; }
+.s4t-comment-navigator input[type="search"]:placeholder-shown { text-overflow:ellipsis; }
+.s4t-comment-navigator input[type="search"]:placeholder-shown + .s4t-comment-match-count { display:none; }
+.s4t-comment-navigator .s4t-comment-match-count { color:var(--s4t-ui-text); font-size:14px; font-weight:600; background:transparent; }
 .s4t-comment-navigator button,.s4t-comment-navigator button:hover {
-    background:transparent!important; box-shadow:none;
+    background:transparent!important; box-shadow:none; color:var(--s4t-ui-text); font-size:16px; font-weight:700;
 }
-.s4t-comment-navigator button:hover { color:var(--ds-text-selected,#0055cc); }
+.s4t-comment-navigator button:enabled:hover { background:var(--s4t-ui-accent-soft)!important; color:var(--s4t-ui-accent); }
 
 .s4t-native-list-count { display:none!important; }
 
@@ -2098,8 +2156,7 @@ textarea[data-testid="card-name-input"],
    one panel per section, each with its heading inside. */
 .s4t-card-peek-popover,
 .s4t-card-peek-btn,
-.s4t-card-peek-spotlight,
-.s4t-card-toast.s4t-screen-toast {
+.s4t-card-peek-spotlight {
     --s4t-pk-band: #0f766e;
     --s4t-pk-on-band: #ffffff;
     --s4t-pk-canvas: #f4f5f7;
@@ -2121,7 +2178,7 @@ textarea[data-testid="card-name-input"],
     --s4t-pk-card-shadow: 0 1px 2px rgba(9, 30, 66, 0.08), 0 4px 12px rgba(9, 30, 66, 0.05);
     --s4t-pk-shadow: 0 24px 60px rgba(9, 30, 66, 0.28), 0 4px 16px rgba(9, 30, 66, 0.1);
 }
-:is([data-color-mode="dark"], [data-theme="dark"], .theme-dark, .dark-theme) :is(.s4t-card-peek-popover, .s4t-card-peek-btn, .s4t-card-peek-spotlight, .s4t-card-toast.s4t-screen-toast) {
+:is([data-color-mode="dark"], [data-theme="dark"], .theme-dark, .dark-theme) :is(.s4t-card-peek-popover, .s4t-card-peek-btn, .s4t-card-peek-spotlight) {
     --s4t-pk-band: color-mix(in srgb, #0f766e 62%, #101214);
     --s4t-pk-canvas: #181c20;
     --s4t-pk-card: #22272b;
@@ -2589,18 +2646,6 @@ textarea[data-testid="card-name-input"],
     line-height: 24px;
 }
 
-/* "Description copied" message at the bottom of the screen */
-.s4t-card-toast.s4t-screen-toast {
-    border: 0;
-    border-radius: 999px;
-    padding: 9px 18px;
-    background: var(--s4t-pk-tip-bg);
-    color: var(--s4t-pk-tip-text);
-    font-size: 14px;
-    font-weight: 600;
-}
-.s4t-card-toast.s4t-screen-toast.s4t-card-toast-error { background: var(--s4t-pk-danger); color: var(--s4t-pk-on-accent); }
-
 /* Loading Shimmer Animation */
 .s4t-card-peek-loading-shimmer {
     flex-shrink: 0;
@@ -2644,12 +2689,9 @@ textarea[data-testid="card-name-input"],
 
 
 /* Font preference applies only to Sprint Helper UI, never native card content. */
-:is(#s4t-modal-overlay, #s4t-attention-panel, #s4t-cards-overlay, #s4t-eow-overlay, #s4t-preferences-overlay, #s4t-workflow-rules, #s4t-workflow-launch, #s4t-icon-tooltip, #s4t-attention-notice, #s4t-board-tools, .s4t-card-peek-popover, .s4t-comment-search-slot, .s4t-card-toast, .s4t-metric-toast, .s4t-checklist-actions, .s4t-card-copy, .badge-points, .list-total, #s4t-export-overlay),
-:is(#s4t-modal-overlay, #s4t-attention-panel, #s4t-cards-overlay, #s4t-eow-overlay, #s4t-preferences-overlay, #s4t-workflow-rules, #s4t-workflow-launch, #s4t-icon-tooltip, #s4t-attention-notice, #s4t-board-tools, .s4t-card-peek-popover, .s4t-comment-search-slot, .s4t-card-toast, .s4t-metric-toast, .s4t-checklist-actions, .s4t-card-copy, .badge-points, .list-total, #s4t-export-overlay, #s4t-sheets-overlay) :where(button,input,select,textarea,h1,h2,h3,h4,p,span,div,label,a,li,table,th,td,legend,small,strong,b,option):not(pre *,code *) { font-family:var(--s4t-font-family, system-ui, sans-serif) !important; }
+:is(#s4t-modal-overlay, #s4t-attention-panel, #s4t-cards-overlay, #s4t-eow-overlay, #s4t-preferences-overlay, #s4t-workflow-rules, #s4t-workflow-launch, #s4t-icon-tooltip, #s4t-attention-notice, #s4t-confirm, #s4t-board-tools, .s4t-card-peek-popover, .s4t-comment-search-slot, .s4t-card-toast, .s4t-metric-toast, .s4t-checklist-actions, .s4t-card-copy, .badge-points, .list-total, #s4t-export-overlay),
+:is(#s4t-modal-overlay, #s4t-attention-panel, #s4t-cards-overlay, #s4t-eow-overlay, #s4t-preferences-overlay, #s4t-workflow-rules, #s4t-workflow-launch, #s4t-icon-tooltip, #s4t-attention-notice, #s4t-confirm, #s4t-board-tools, .s4t-card-peek-popover, .s4t-comment-search-slot, .s4t-card-toast, .s4t-metric-toast, .s4t-checklist-actions, .s4t-card-copy, .badge-points, .list-total, #s4t-export-overlay, #s4t-sheets-overlay) :where(button,input,select,textarea,h1,h2,h3,h4,p,span,div,label,a,li,table,th,td,legend,small,strong,b,option):not(pre *,code *) { font-family:var(--s4t-font-family, system-ui, sans-serif) !important; }
 
-
-/* Keep a real scrollable end gutter for the Share hover/copy animation. */
-.s4t-card-header-search::after { content:""; display:block; flex:0 0 4px; width:4px; height:1px; pointer-events:none; }
 
 /* ==========================================================================
    Push to Google Sheets popup - main extension theme (same values as Settings
@@ -5593,94 +5635,6 @@ body.s4t-stepper-dragging * {
     color: var(--ds-text, #172b4d) !important;
 }
 
-/* CSV Format Warning Modal */
-#s4t-export-dialog .s4t-csv-warning-backdrop {
-    position: absolute !important;
-    inset: 0 !important;
-    background: rgba(9, 30, 66, 0.54) !important;
-    display: flex !important;
-    align-items: center !important;
-    justify-content: center !important;
-    z-index: 9999 !important;
-    backdrop-filter: blur(2px) !important;
-    animation: s4tFadeIn 0.15s ease-out !important;
-}
-
-#s4t-export-dialog .s4t-csv-warning-card {
-    background: var(--ds-surface-overlay, #ffffff) !important;
-    border-radius: 12px !important;
-    box-shadow: 0 12px 32px rgba(9, 30, 66, 0.25), 0 0 1px rgba(9, 30, 66, 0.31) !important;
-    padding: 24px !important;
-    max-width: 440px !important;
-    width: 90% !important;
-    text-align: left !important;
-    box-sizing: border-box !important;
-    border: 1px solid var(--ds-border, #dfe1e6) !important;
-}
-
-#s4t-export-dialog .s4t-csv-warning-header {
-    display: flex !important;
-    align-items: center !important;
-    gap: 10px !important;
-    margin-bottom: 12px !important;
-}
-
-#s4t-export-dialog .s4t-csv-warning-icon {
-    font-size: 22px !important;
-    line-height: 1 !important;
-}
-
-#s4t-export-dialog .s4t-csv-warning-title {
-    font-size: 16px !important;
-    font-weight: 700 !important;
-    color: var(--ds-text, #172b4d) !important;
-}
-
-#s4t-export-dialog .s4t-csv-warning-body {
-    font-size: 13px !important;
-    line-height: 1.5 !important;
-    color: var(--ds-text-subtle, #44546f) !important;
-    margin-bottom: 20px !important;
-}
-
-#s4t-export-dialog .s4t-csv-warning-actions {
-    display: flex !important;
-    justify-content: flex-end !important;
-    gap: 10px !important;
-}
-
-#s4t-export-dialog .s4t-csv-warning-btn-cancel {
-    padding: 7px 14px !important;
-    font-size: 13px !important;
-    font-weight: 600 !important;
-    border-radius: 6px !important;
-    border: 1px solid var(--ds-border, #dfe1e6) !important;
-    background: var(--ds-background-neutral, #f1f2f4) !important;
-    color: var(--ds-text, #172b4d) !important;
-    cursor: pointer !important;
-    transition: background 0.15s ease !important;
-}
-
-#s4t-export-dialog .s4t-csv-warning-btn-cancel:hover {
-    background: var(--ds-background-neutral-hovered, #ebecf0) !important;
-}
-
-#s4t-export-dialog .s4t-csv-warning-btn-confirm {
-    padding: 7px 16px !important;
-    font-size: 13px !important;
-    font-weight: 600 !important;
-    border-radius: 6px !important;
-    border: none !important;
-    background: #059669 !important;
-    color: #ffffff !important;
-    cursor: pointer !important;
-    transition: background 0.15s ease !important;
-}
-
-#s4t-export-dialog .s4t-csv-warning-btn-confirm:hover {
-    background: #047857 !important;
-}
-
 /* Status / Toast & Metric Copied Feedback */
 #s4t-export-dialog .s4t-btn.s4t-metric-copied {
     background: #0f766e !important;
@@ -6646,38 +6600,6 @@ body.s4t-stepper-dragging * {
 .dark-theme #s4t-export-dialog .s4t-split-menu-item:hover {
     background: #323940 !important;
     color: #ffffff !important;
-}
-
-[data-color-mode="dark"] #s4t-export-dialog .s4t-csv-warning-card,
-[data-theme="dark"] #s4t-export-dialog .s4t-csv-warning-card,
-.theme-dark #s4t-export-dialog .s4t-csv-warning-card,
-.dark-theme #s4t-export-dialog .s4t-csv-warning-card {
-    background: #22272b !important;
-    border-color: #38414a !important;
-    color: #b6c2cf !important;
-}
-
-[data-color-mode="dark"] #s4t-export-dialog .s4t-csv-warning-title,
-[data-theme="dark"] #s4t-export-dialog .s4t-csv-warning-title,
-.theme-dark #s4t-export-dialog .s4t-csv-warning-title,
-.dark-theme #s4t-export-dialog .s4t-csv-warning-title {
-    color: #ffffff !important;
-}
-
-[data-color-mode="dark"] #s4t-export-dialog .s4t-csv-warning-body,
-[data-theme="dark"] #s4t-export-dialog .s4t-csv-warning-body,
-.theme-dark #s4t-export-dialog .s4t-csv-warning-body,
-.dark-theme #s4t-export-dialog .s4t-csv-warning-body {
-    color: #9fadbc !important;
-}
-
-[data-color-mode="dark"] #s4t-export-dialog .s4t-csv-warning-btn-cancel,
-[data-theme="dark"] #s4t-export-dialog .s4t-csv-warning-btn-cancel,
-.theme-dark #s4t-export-dialog .s4t-csv-warning-btn-cancel,
-.dark-theme #s4t-export-dialog .s4t-csv-warning-btn-cancel {
-    background: #282e33 !important;
-    color: #b6c2cf !important;
-    border-color: #38414a !important;
 }
 
 [data-color-mode="dark"] #s4t-export-dialog .s4t-btn-secondary,
@@ -7745,7 +7667,7 @@ body.s4t-stepper-dragging * {
 #s4t-members-modal .s4t-metric-toast { position: absolute; bottom: 68px; border-radius: 999px; background: var(--s4t-mb-tip-bg); color: var(--s4t-mb-tip-text); font-weight: 600; }
 
 /* Tooltip in the Settings style: a bubble with an arrow that glides between controls.
-   Other popups keep the old tooltip until they are converted. */
+   Used by every tooltip of the extension. */
 #s4t-icon-tooltip.s4t-tip-modern {
     --s4t-tip-bg: #172b4d;
     --s4t-tip-text: #ffffff;
@@ -7754,14 +7676,14 @@ body.s4t-stepper-dragging * {
     --s4t-tip-line: #dfe1e6;
     --s4t-tip-accent: #0f766e;
     box-sizing: border-box;
-    max-width: min(250px, calc(100vw - 16px));
+    max-width: min(270px, calc(100vw - 16px));
     padding: 9px 13px;
     border: 0;
     border-radius: 12px;
     background: var(--s4t-tip-bg);
     color: var(--s4t-tip-text);
     box-shadow: 0 8px 24px rgba(9, 30, 66, 0.28);
-    font: 500 13.5px/1.45 var(--s4t-font-family, system-ui, sans-serif);
+    font: 600 14px/1.45 var(--s4t-font-family, system-ui, sans-serif);
     text-align: center;
     text-wrap: pretty;
     opacity: 0;
@@ -7771,7 +7693,7 @@ body.s4t-stepper-dragging * {
 }
 :is([data-color-mode="dark"], [data-theme="dark"], .theme-dark, .dark-theme) #s4t-icon-tooltip.s4t-tip-modern {
     --s4t-tip-bg: #e6edf3;
-    --s4t-tip-text: #101214;
+    --s4t-tip-text: #000000;
     --s4t-tip-card: #2e353b;
     --s4t-tip-card-text: #e6edf3;
     --s4t-tip-line: #454f59;
@@ -7805,6 +7727,8 @@ body.s4t-stepper-dragging * {
     background: var(--s4t-tip-card);
     color: var(--s4t-tip-card-text);
     box-shadow: 0 16px 40px rgba(9, 30, 66, 0.32);
+    font-size: 13.5px;
+    font-weight: 500;
     text-align: left;
 }
 #s4t-icon-tooltip.s4t-tip-modern.s4t-interactive-help::after { display: none; }

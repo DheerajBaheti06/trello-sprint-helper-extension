@@ -3843,49 +3843,12 @@
             }
 
             function showCsvWarningModal(onConfirm, onCancel) {
-                dialog.find('#s4t-csv-warning-popup').remove();
-
-                var $overlay = $('<div class="s4t-csv-warning-backdrop" id="s4t-csv-warning-popup" role="dialog" aria-modal="true" aria-labelledby="s4t-csv-warning-title">');
-                var $card = $('<div class="s4t-csv-warning-card">');
-
-                var $header = $('<div class="s4t-csv-warning-header">');
-                $header.append($('<span class="s4t-csv-warning-icon">⚠️</span>'));
-                $header.append($('<span class="s4t-csv-warning-title" id="s4t-csv-warning-title">CSV Format Notice</span>'));
-
-                var $body = $('<div class="s4t-csv-warning-body">')
-                    .html('In case of CSV, interactive dropdown selectors and custom options are not supported in spreadsheet applications (CSV is plain text only).<br><br><strong>Are you sure you want to proceed with CSV?</strong>');
-
-                var $actions = $('<div class="s4t-csv-warning-actions">');
-                var $btnCancel = $('<button type="button" class="s4t-btn s4t-csv-warning-btn-cancel">Cancel</button>');
-                var $btnConfirm = $('<button type="button" class="s4t-btn s4t-csv-warning-btn-confirm">Yes, Proceed with CSV</button>');
-
-                function closeWarning() {
-                    $overlay.remove();
-                    $(document).off('keydown.s4tcsvwarn');
-                }
-
-                $btnCancel.on('click', function () {
-                    closeWarning();
-                    if (typeof onCancel === 'function') onCancel();
-                });
-
-                $btnConfirm.on('click', function () {
-                    closeWarning();
-                    if (typeof onConfirm === 'function') onConfirm();
-                });
-
-                $(document).on('keydown.s4tcsvwarn', function (e) {
-                    if (e.key === 'Escape') {
-                        closeWarning();
-                        if (typeof onCancel === 'function') onCancel();
-                    }
-                });
-
-                $actions.append($btnCancel, $btnConfirm);
-                $card.append($header, $body, $actions);
-                $overlay.append($card);
-                dialog.append($overlay);
-                $btnConfirm.focus();
+                s4tConfirm({
+                    title: 'CSV Format Notice',
+                    question: 'Are you sure you want to proceed with CSV?',
+                    note: 'In case of CSV, interactive dropdown selectors and custom options are not supported in spreadsheet applications (CSV is plain text only).',
+                    action: 'Yes, Proceed with CSV'
+                }, onConfirm, onCancel);
             }
 
             // Format selection

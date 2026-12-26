@@ -515,7 +515,7 @@ test('tooltip z-index is higher than peek popover and selector covers peek copy 
     // Popover has z-index: 2147483510, tooltip must have higher z-index so it renders in front
     assert.ok(css.includes('#s4t-icon-tooltip {\n    position: fixed; z-index: 2147483647 !important;'), 'Tooltip must have max z-index to show in front of popover');
     assert.ok(sprintHelper.includes('.s4t-card-peek-copy-btn[data-tooltip]'), 'Tooltip selector must explicitly match peek copy button');
-    assert.ok(/var modern = '[^']*\.s4t-card-peek-popover'/.test(sprintHelper), 'Quick View must use the main theme tooltip');
+    assert.ok(sprintHelper.includes("tip.className = 's4t-tip-modern'"), 'Every tooltip must use the main theme');
 });
 
 test('sprint-helper.css styles quick view button at member slot with right float and margin-left auto', () => {
