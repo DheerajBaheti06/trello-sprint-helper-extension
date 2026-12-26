@@ -1558,6 +1558,13 @@ textarea[data-testid="card-name-input"],
     cursor: not-allowed;
 }
 #s4t-preferences-dialog .s4t-preferences-sheets-btn.is-busy { cursor: progress; }
+/* Verified: the message first, then Update and Revoke instead of the field. */
+#s4t-preferences-dialog .s4t-preferences-sheets-row > [hidden] { display: none; }
+#s4t-preferences-dialog .s4t-preferences-sheets-row > button { height: 36px; padding: 0 16px; border-radius: 10px; font-weight: 600; }
+#s4t-preferences-dialog .is-verified .s4t-preferences-sheets-row { order: 1; justify-content: flex-end; }
+#s4t-preferences-dialog .s4t-preferences-sheets-row > button:not(.s4t-preferences-sheets-btn, .s4t-pref-sheets-revoke):hover { border-color: var(--s4t-pref-muted); }
+#s4t-preferences-dialog .s4t-preferences-sheets-row > .s4t-pref-sheets-revoke { border-color: var(--s4t-pref-danger-border); background: var(--s4t-pref-danger-soft); color: var(--s4t-pref-danger); }
+#s4t-preferences-dialog .s4t-preferences-sheets-row > .s4t-pref-sheets-revoke:hover { border-color: var(--s4t-pref-danger); }
 #s4t-preferences-dialog .s4t-preferences-sheets-spinner {
     display: none !important;
     box-sizing: border-box;
@@ -1796,41 +1803,162 @@ textarea[data-testid="card-name-input"],
 /* Preserve native list nodes/order while collapsing empty filtered columns. */
 .s4t-attention-list-hidden { display: none !important; }
 
-#s4t-workflow-launch { height:32px; margin-inline:4px; padding:0 10px; flex-shrink:0; border:1px solid var(--ds-border,#dfe1e6); border-radius:6px; background:var(--ds-background-neutral, #091e420f); color:var(--ds-text,#172b4d); font:500 13px var(--s4t-font-family, system-ui, sans-serif); cursor:pointer; }
-#s4t-workflow-launch:hover { background:var(--ds-background-neutral-hovered,#091e4224); }
-#s4t-workflow-rules { width:min(1040px,calc(100vw - 32px)); max-height:85dvh; padding:0; border:1px solid var(--ds-border,#dfe1e6); border-radius:14px; color:var(--ds-text,#172b4d); background:var(--ds-surface-overlay,#fff); box-shadow:0 16px 48px #0004; overflow:hidden; font:14px/1.5 var(--s4t-font-family, system-ui, sans-serif); }
-#s4t-workflow-rules::backdrop { background:#091e4266; }
-#s4t-workflow-rules header { display:flex; align-items:center; justify-content:space-between; gap:16px; padding:16px 20px; border-bottom:1px solid var(--ds-border,#dfe1e6); }
-#s4t-workflow-rules h2 { margin:0; font-size:19px; }
-#s4t-workflow-rules header p { margin:4px 0 0; color:var(--ds-text-subtle,#44546f); }
-#s4t-workflow-rules button { background:transparent; color:inherit; border:0; border-radius:6px; padding:8px; cursor:pointer; }
-#s4t-workflow-rules .s4t-workflow-body { max-height:calc(85dvh - 100px); overflow:auto; padding:4px 20px 28px; }
-#s4t-workflow-rules table { width:100%; border-collapse:collapse; font-size:13px; }
-#s4t-workflow-rules th, #s4t-workflow-rules td { text-align:left; vertical-align:top; padding:10px; border-bottom:1px solid var(--ds-border,#dfe1e6); overflow-wrap:anywhere; }
-#s4t-workflow-rules th { background:var(--ds-background-neutral,#091e420f); }
-#s4t-workflow-rules code { font-size:12px; background:var(--ds-background-neutral,#091e420f); border-radius:3px; padding:1px 3px; }
-#s4t-workflow-rules li { margin:8px 0; }
+/* ==========================================================================
+   Workflow rules popup and its button in Trello's top bar - main extension theme
+   (same values as Attention filters). Slim teal header, one panel per section.
+   ========================================================================== */
+#s4t-workflow-launch { position: relative; isolation: isolate; display: inline-flex; flex: 0 0 auto; align-items: center; gap: 6px; box-sizing: border-box; width: max-content; max-width: none; height: 32px; margin-inline: 4px; padding: 0 10px; border: 1px solid #0f766e; border-radius: 8px; background: #0f766e; color: #ffffff; font: 600 13px var(--s4t-font-family, system-ui, sans-serif); white-space: nowrap; cursor: pointer; transition: filter 0.15s ease, transform 0.16s cubic-bezier(0.16, 1, 0.3, 1); }
+#s4t-workflow-launch::before, #s4t-workflow-launch::after { content: none !important; display: none !important; }
+#s4t-workflow-launch:hover { filter: brightness(1.1); transform: translateY(-1px); }
+#s4t-workflow-launch:active { transform: scale(0.97); }
+#s4t-workflow-launch:focus-visible { outline: 2px solid #14b8a6; outline-offset: 2px; }
+#s4t-workflow-launch small { padding-left: 6px; border-left: 1px solid rgba(255, 255, 255, 0.4); font-size: 11.5px; font-weight: 500; }
+#s4t-workflow-launch svg { flex-shrink: 0; }
+.s4t-rules-spark { fill: #ffe492; stroke: #ffe492; transform-origin: 18px 6px; animation: s4t-rules-sparkle 3s ease-in-out infinite; }
+@keyframes s4t-rules-sparkle { 0%, 65%, 100% { opacity: 0.65; transform: scale(0.85); } 80% { opacity: 1; transform: scale(1.15); } }
+
+#s4t-workflow-rules {
+    --s4t-wf-band: #0f766e;
+    --s4t-wf-band-well: rgba(9, 30, 66, 0.24);
+    --s4t-wf-canvas: #f4f5f7;
+    --s4t-wf-card: #ffffff;
+    --s4t-wf-tile: #f4f5f7;
+    --s4t-wf-hover: #ebecf0;
+    --s4t-wf-border: #dfe1e6;
+    --s4t-wf-text: #172b4d;
+    --s4t-wf-muted: #44546f;
+    --s4t-wf-accent: #0f766e;
+    --s4t-wf-accent-soft: rgba(15, 118, 110, 0.1);
+    --s4t-wf-warn: #974f0c;
+    --s4t-wf-warn-soft: rgba(245, 205, 71, 0.22);
+    --s4t-wf-scrollbar: rgba(9, 30, 66, 0.2);
+    --s4t-wf-card-shadow: 0 1px 2px rgba(9, 30, 66, 0.08), 0 4px 12px rgba(9, 30, 66, 0.05);
+    --s4t-wf-shadow: 0 24px 60px rgba(9, 30, 66, 0.28), 0 4px 16px rgba(9, 30, 66, 0.1);
+    color-scheme: light;
+
+    box-sizing: border-box;
+    width: min(1150px, calc(100vw - 32px));
+    max-width: none;
+    height: min(660px, 85dvh); /* fixed: only the right side scrolls, whatever is chosen on the left */
+    max-height: none;
+    padding: 0;
+    overflow: hidden;
+    border: 0;
+    border-radius: 20px;
+    background: var(--s4t-wf-canvas);
+    color: var(--s4t-wf-text);
+    box-shadow: var(--s4t-wf-shadow);
+    font: 14.5px/1.5 var(--s4t-font-family, system-ui, sans-serif);
+}
+#s4t-workflow-rules[open] { display: flex; flex-direction: column; animation: s4t-workflow-open 0.26s cubic-bezier(0.16, 1, 0.3, 1); }
+#s4t-workflow-rules::backdrop { background: rgba(9, 30, 66, 0.42); backdrop-filter: blur(8px) saturate(115%); animation: s4t-workflow-fade 0.18s ease-out; }
+:is([data-color-mode="dark"], [data-theme="dark"], .theme-dark, .dark-theme) #s4t-workflow-rules {
+    --s4t-wf-band: color-mix(in srgb, #0f766e 62%, #101214);
+    --s4t-wf-band-well: rgba(0, 0, 0, 0.28);
+    --s4t-wf-canvas: #181c20;
+    --s4t-wf-card: #22272b;
+    --s4t-wf-tile: #2e353b;
+    --s4t-wf-hover: #2e353b;
+    --s4t-wf-border: #343d46;
+    --s4t-wf-text: #e6edf3;
+    --s4t-wf-muted: #c3ced9;
+    --s4t-wf-accent: #14b8a6;
+    --s4t-wf-accent-soft: rgba(20, 184, 166, 0.14);
+    --s4t-wf-warn: #f8e6a0;
+    --s4t-wf-warn-soft: rgba(127, 95, 1, 0.35);
+    --s4t-wf-scrollbar: rgba(255, 255, 255, 0.18);
+    --s4t-wf-card-shadow: 0 1px 2px rgba(0, 0, 0, 0.32);
+    --s4t-wf-shadow: 0 28px 72px rgba(0, 0, 0, 0.72), 0 0 0 1px #343d46;
+    color-scheme: dark;
+}
+:is([data-color-mode="dark"], [data-theme="dark"], .theme-dark, .dark-theme) #s4t-workflow-rules::backdrop { background: rgba(0, 0, 0, 0.66); }
+
+/* Header */
+#s4t-workflow-rules header { display: flex; flex: 0 0 auto; align-items: center; gap: 12px; padding: 12px 12px 12px 20px; background: var(--s4t-wf-band); color: #ffffff; }
+#s4t-workflow-rules .s4t-workflow-brand { display: inline-flex; flex-shrink: 0; align-items: center; justify-content: center; width: 34px; height: 34px; border-radius: 10px; background: #ffffff; color: #0f766e; }
+#s4t-workflow-rules .s4t-rules-spark { fill: #0f766e; stroke: #0f766e; }
+#s4t-workflow-rules h2 { margin: 0; color: inherit; font-size: 19px; font-weight: 700; line-height: 1.2; letter-spacing: -0.015em; }
+#s4t-workflow-rules header button { display: inline-flex; flex-shrink: 0; align-items: center; justify-content: center; box-sizing: border-box; width: 34px; height: 34px; min-height: 0; margin: 0 0 0 auto; padding: 0; border: 0; border-radius: 8px; background: transparent; color: #ffffff; box-shadow: none; cursor: pointer; transition: background-color 0.15s ease; }
+#s4t-workflow-rules header button:hover { background: var(--s4t-wf-band-well); }
+#s4t-workflow-rules header button:focus-visible { outline: 2px solid #ffffff; outline-offset: -2px; }
+#s4t-workflow-rules header button svg { transition: transform 0.24s cubic-bezier(0.34, 1.56, 0.64, 1); }
+#s4t-workflow-rules header button:hover svg { transform: rotate(90deg); }
+#s4t-workflow-rules header button:active svg { transform: scale(0.84); }
+
+#s4t-workflow-rules .s4t-workflow-body { flex: 1 1 auto; min-height: 0; padding: 14px 20px 18px; }
+#s4t-workflow-rules .s4t-workflow-body:has(nav) { display: grid; grid-template-columns: 250px minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); }
+#s4t-workflow-rules .s4t-workflow-body > p { grid-column: 1 / -1; margin: 0 2px 12px; color: var(--s4t-wf-muted); }
+
+/* Left: the features on a track. One tile slides to the chosen feature and joins the panel on the right. */
+#s4t-workflow-rules .s4t-workflow-nav { position: relative; z-index: 1; display: flex; grid-column: 1; flex-direction: column; align-self: start; gap: 4px; max-height: calc(100% - 32px); margin: 16px -1px 0 0; overflow: hidden auto; scrollbar-width: thin; scrollbar-color: var(--s4t-wf-scrollbar) transparent; }
+#s4t-workflow-rules .s4t-workflow-nav::before { content: ""; position: absolute; top: 0; bottom: 0; left: 0; width: 2px; border-radius: 2px; background: var(--s4t-wf-border); }
+#s4t-workflow-rules .s4t-workflow-nav::after { content: ""; position: absolute; z-index: -1; top: 0; left: 0; box-sizing: border-box; width: 100%; height: 50px; border: 1px solid var(--s4t-wf-border); border-right: 0; border-radius: 12px 0 0 12px; background: var(--s4t-wf-card); box-shadow: inset 3px 0 0 var(--s4t-wf-accent); transform: translateY(calc(var(--s4t-wf-selected, 0) * 54px)); transition: transform 0.26s cubic-bezier(0.16, 1, 0.3, 1); }
+#s4t-workflow-rules .s4t-workflow-nav button { display: flex; align-items: center; gap: 11px; box-sizing: border-box; width: 100%; height: 50px; min-height: 50px; margin: 0; padding: 0 12px 0 16px; border: 0; border-radius: 12px 0 0 12px; background: transparent; box-shadow: none; color: var(--s4t-wf-muted); font: inherit; font-size: 14.5px; font-weight: 500; line-height: 1.25; text-align: left; cursor: pointer; transition: color 0.15s ease; }
+#s4t-workflow-rules .s4t-workflow-nav button:hover { color: var(--s4t-wf-text); }
+#s4t-workflow-rules .s4t-workflow-nav button:not([aria-current="true"]):hover { background: var(--s4t-wf-hover); clip-path: inset(0 8px round 10px); }
+#s4t-workflow-rules .s4t-workflow-nav button[aria-current="true"] { color: var(--s4t-wf-text); font-weight: 700; cursor: default; }
+#s4t-workflow-rules .s4t-workflow-nav button:focus-visible { outline: 2px solid var(--s4t-wf-accent); outline-offset: -3px; }
+#s4t-workflow-rules .s4t-workflow-nav svg { display: block; flex-shrink: 0; width: 19px; height: 19px; transition: transform 0.24s cubic-bezier(0.34, 1.56, 0.64, 1); }
+#s4t-workflow-rules .s4t-workflow-nav button:hover svg { transform: scale(1.12); }
+#s4t-workflow-rules .s4t-workflow-nav button[aria-current="true"] svg { color: var(--s4t-wf-accent); }
+
+/* Right: the rules of the chosen feature. The title and its button stay in view while the rules scroll. */
+#s4t-workflow-rules section { grid-column: 2; min-height: 0; padding: 0 22px 10px; overflow: auto; overscroll-behavior: contain; border: 1px solid var(--s4t-wf-border); border-radius: 16px; background: var(--s4t-wf-card); box-shadow: var(--s4t-wf-card-shadow); scrollbar-width: thin; scrollbar-color: var(--s4t-wf-scrollbar) transparent; }
+#s4t-workflow-rules section[hidden] { display: none; }
+#s4t-workflow-rules section > * { animation: s4t-workflow-fade 0.2s ease-out; }
+#s4t-workflow-rules section:focus-visible { outline: 2px solid var(--s4t-wf-accent); outline-offset: -2px; }
+#s4t-workflow-rules .s4t-workflow-heading { position: sticky; z-index: 1; top: 0; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; min-height: 34px; padding: 14px 0 8px; background: var(--s4t-wf-card); }
+#s4t-workflow-rules .s4t-workflow-go { color: var(--s4t-wf-muted); font-size: 14px; }
+#s4t-workflow-rules .s4t-workflow-go.is-missing { padding: 5px 12px; border-radius: 10px; background: var(--s4t-wf-warn-soft); color: var(--s4t-wf-warn); }
+#s4t-workflow-rules .s4t-workflow-go button { box-sizing: border-box; min-width: 0; min-height: 0; margin: 0; font: inherit; cursor: pointer; }
+#s4t-workflow-rules .s4t-workflow-go.is-missing button { padding: 0; border: 0; background: none; box-shadow: none; color: inherit; font-weight: 700; text-decoration: underline; text-underline-offset: 2px; }
+#s4t-workflow-rules .s4t-workflow-go:not(.is-missing) button { display: inline-flex; align-items: center; gap: 7px; height: 34px; padding: 0 12px 0 14px; border: 1px solid #0f766e; border-radius: 8px; background: #0f766e; box-shadow: none; color: #ffffff; font-weight: 600; transition: filter 0.15s ease, transform 0.16s cubic-bezier(0.16, 1, 0.3, 1); }
+#s4t-workflow-rules .s4t-workflow-go:not(.is-missing) button:hover { filter: brightness(1.1); transform: translateY(-1px); }
+#s4t-workflow-rules .s4t-workflow-go:not(.is-missing) button:active { transform: scale(0.97); }
+#s4t-workflow-rules .s4t-workflow-go svg { flex-shrink: 0; transition: transform 0.24s cubic-bezier(0.34, 1.56, 0.64, 1); }
+#s4t-workflow-rules .s4t-workflow-go button:hover svg { transform: translate(2px, -2px); }
+#s4t-workflow-rules .s4t-workflow-go button:focus-visible { outline: 2px solid var(--s4t-wf-accent); outline-offset: 2px; }
+#s4t-workflow-rules h3 { margin: 0; color: var(--s4t-wf-text); font-size: 16px; font-weight: 700; line-height: 1.35; }
+/* Trello styles every table on the page: clear its lines and backgrounds first. */
+#s4t-workflow-rules :is(table, tbody, tr, th, td) { border: 0; background: none; box-shadow: none; }
+#s4t-workflow-rules table { width: 100%; margin: 0; border-collapse: collapse; table-layout: fixed; font-size: 14.5px; }
+#s4t-workflow-rules :is(th, td) { padding: 10px 20px 10px 0; border-bottom: 1px solid var(--s4t-wf-border); color: var(--s4t-wf-text); text-align: left; vertical-align: top; overflow-wrap: anywhere; }
+#s4t-workflow-rules :is(th, td):last-child { padding-right: 0; }
+#s4t-workflow-rules tr:last-child td { border-bottom: 0; }
+#s4t-workflow-rules th { padding-block: 4px 6px; color: var(--s4t-wf-muted); font-size: 13.5px; font-weight: 600; }
+#s4t-workflow-rules th:first-child { width: 19%; }
+#s4t-workflow-rules th:last-child { width: 34%; }
+#s4t-workflow-rules td:last-child { color: var(--s4t-wf-muted); }
+#s4t-workflow-rules strong { font-weight: 700; }
+#s4t-workflow-rules td:last-child strong { color: var(--s4t-wf-text); }
+#s4t-workflow-rules code { padding: 1px 5px; border: 0; border-radius: 5px; background: var(--s4t-wf-tile); color: var(--s4t-wf-text); font-size: 13.5px; }
+#s4t-workflow-rules li { margin: 8px 0; }
+
+@keyframes s4t-workflow-open { from { opacity: 0; transform: translateY(10px) scale(0.98); } }
+@keyframes s4t-workflow-fade { from { opacity: 0; } }
+@media (max-width: 900px) { #s4t-workflow-launch small { display: none; } }
+/* Narrow screens: the features become a row to swipe, and each rule a short block instead of three squeezed columns. */
+@media (max-width: 760px) {
+    #s4t-workflow-rules header { padding-left: 12px; }
+    #s4t-workflow-rules .s4t-workflow-body:has(nav) { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto auto minmax(0, 1fr); padding: 10px; }
+    #s4t-workflow-rules .s4t-workflow-nav { flex-direction: row; gap: 6px; max-height: none; margin: 0 0 10px; padding-bottom: 4px; overflow: auto hidden; }
+    #s4t-workflow-rules .s4t-workflow-nav::before, #s4t-workflow-rules .s4t-workflow-nav::after { display: none; }
+    #s4t-workflow-rules .s4t-workflow-nav button { flex: 0 0 auto; gap: 7px; width: auto; height: 36px; min-height: 36px; padding: 0 12px; border: 1px solid var(--s4t-wf-border); border-radius: 10px; background: var(--s4t-wf-card); }
+    #s4t-workflow-rules .s4t-workflow-nav button[aria-current="true"] { border-color: var(--s4t-wf-accent); background: var(--s4t-wf-accent-soft); }
+    #s4t-workflow-rules .s4t-workflow-nav button:not([aria-current="true"]):hover { clip-path: none; }
+    #s4t-workflow-rules section { grid-column: 1; padding: 0 14px 4px; }
+    #s4t-workflow-rules tr:first-child { display: none; }
+    #s4t-workflow-rules :is(tr, td) { display: block; }
+    #s4t-workflow-rules tr { padding: 9px 0; border-bottom: 1px solid var(--s4t-wf-border); }
+    #s4t-workflow-rules tr:last-child { border-bottom: 0; }
+    #s4t-workflow-rules td { padding: 1px 0; border: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+    .s4t-rules-spark { opacity: 1; }
+    .s4t-rules-spark, #s4t-workflow-launch, #s4t-workflow-rules, #s4t-workflow-rules::backdrop, #s4t-workflow-rules :is(header *, section *, nav::after, nav *) { animation: none !important; transition: none !important; }
+}
+
 #s4t-preferences-rules { margin:0 18px 12px; color:var(--ds-link,#0c66e4); background:transparent; border:0; cursor:pointer; text-decoration:underline; }
-
-/* Distinguish extension help from Trello controls without shifting layout. */
-#s4t-workflow-launch { display:inline-flex; align-items:center; gap:6px; color:#fff; background:linear-gradient(115deg,#5b35bd,#006c92); border-color:#987de0; box-shadow:0 0 0 1px #ac8cff33; }
-#s4t-workflow-launch:hover { background:linear-gradient(115deg,#7046d0,#007b9f); }
-#s4t-workflow-launch small { font-size:10px; opacity:.9; border-left:1px solid #ffffff55; padding-left:6px; }
-#s4t-workflow-launch svg { flex-shrink:0; }
-#s4t-workflow-launch .s4t-rules-spark { fill:#ffe492; stroke:#ffe492; transform-origin:18px 6px; animation:s4t-rules-sparkle 3s ease-in-out infinite; }
-@keyframes s4t-rules-sparkle { 0%,65%,100% { opacity:.65; transform:scale(.85); } 80% { opacity:1; transform:scale(1.15); } }
-@media(prefers-reduced-motion:reduce) { #s4t-workflow-launch .s4t-rules-spark { animation:none; opacity:1; } }
-@media(max-width:900px) { #s4t-workflow-launch small { display:none; } }
-
-#s4t-workflow-rules table:first-of-type th:first-child,
-#s4t-workflow-rules table:first-of-type td:first-child { width:175px; min-width:145px; }
-#s4t-workflow-rules h3 { margin:24px 0 8px; font-size:16px; color:var(--ds-text,#172b4d); }
-@media(max-width:600px) { #s4t-workflow-rules table:first-of-type th:first-child, #s4t-workflow-rules table:first-of-type td:first-child { min-width:90px; width:100px; } }
-
-#s4t-workflow-launch { position:relative; isolation:isolate; }
-#s4t-workflow-launch::before, #s4t-workflow-launch::after { content:none !important; display:none !important; }
-
-#s4t-workflow-launch { flex:0 0 auto; width:max-content; max-width:none; white-space:nowrap; }
 
 .s4t-comment-navigator .s4t-comment-jump { background:transparent; opacity:.65; }
 .s4t-comment-navigator .s4t-comment-jump:hover, .s4t-comment-navigator .s4t-comment-jump:focus-visible { background:transparent; opacity:1; color:var(--ds-link,#0c66e4); }
@@ -7683,6 +7811,13 @@ body.s4t-stepper-dragging * {
 #s4t-icon-tooltip.s4t-tip-modern .s4t-help-section { gap: 3px; padding: 9px 0; }
 #s4t-icon-tooltip.s4t-tip-modern .s4t-help-section + .s4t-help-section { margin: 0; padding-top: 9px; border-color: var(--s4t-tip-line); }
 #s4t-icon-tooltip.s4t-tip-modern .s4t-help-section strong { color: var(--s4t-tip-accent); font-size: 12.5px; font-weight: 700; }
+/* In the (i) help: opens Workflow rules on the section of this popup. */
+#s4t-icon-tooltip .s4t-help-rules { position: absolute; top: 14px; right: 14px; display: inline-flex; align-items: center; gap: 5px; box-sizing: border-box; width: auto; height: 30px; min-height: 0; margin: 0; padding: 0 9px 0 11px; border: 1px solid #0f766e; border-radius: 8px; background: #0f766e; box-shadow: none; color: #ffffff; font: 600 13px/1 var(--s4t-font-family, system-ui, sans-serif); white-space: nowrap; cursor: pointer; transition: filter 0.15s ease, transform 0.15s ease; }
+#s4t-icon-tooltip .s4t-help-rules:hover { filter: brightness(1.1); transform: translateY(-1px); }
+#s4t-icon-tooltip .s4t-help-rules:active { transform: scale(0.97); }
+#s4t-icon-tooltip .s4t-help-rules:focus-visible { outline: 2px solid var(--s4t-tip-accent); outline-offset: 2px; }
+#s4t-icon-tooltip .s4t-help-rules svg { flex-shrink: 0; transition: transform 0.24s cubic-bezier(0.34, 1.56, 0.64, 1); }
+#s4t-icon-tooltip .s4t-help-rules:hover svg { transform: translate(2px, -2px); }
 
 @keyframes s4t-members-fade { from { opacity: 0; } }
 @keyframes s4t-members-open { from { opacity: 0; transform: translateY(10px) scale(0.98); } }
@@ -7730,7 +7865,7 @@ body.s4t-stepper-dragging * {
     #s4t-members-modal :is(.s4t-member-card, .s4t-member-card *, .s4t-stat-box) { scale: none !important; translate: none !important; }
     #s4t-members-modal .s4t-sheets-btn { transform: none !important; }
     #s4t-members-modal .s4t-members-list { scroll-behavior: auto; }
-    #s4t-icon-tooltip.s4t-tip-modern, #s4t-icon-tooltip.s4t-tip-modern.is-visible { transition: none; }
+    #s4t-icon-tooltip.s4t-tip-modern, #s4t-icon-tooltip.s4t-tip-modern.is-visible, #s4t-icon-tooltip .s4t-help-rules, #s4t-icon-tooltip .s4t-help-rules svg { transition: none; }
     #s4t-members-modal *, #s4t-members-modal *::before { transition: none !important; }
 }
 

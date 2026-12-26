@@ -1537,7 +1537,7 @@ test('card-export: smooth custom input typing, persistent CS owner, removed copy
     assert.ok(ce.includes("All Features (12 Tooltips)"), 'Guide tour must reflect 12 tooltips');
 
     // 4. WORKFLOW-RULES.md includes the Export Cards guide
-    assert.ok(rules.includes("## Export Cards (Spreadsheet Designer)"), 'WORKFLOW-RULES.md must include Export Cards section');
+    assert.ok(rules.includes("## Export Cards"), 'WORKFLOW-RULES.md must include Export Cards section');
     assert.ok(rules.includes("Download Spreadsheet"), 'WORKFLOW-RULES.md must describe download options');
 });
 

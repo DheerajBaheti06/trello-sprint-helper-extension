@@ -52,7 +52,7 @@ Only the rules that can change your results. Match these conventions when settin
 | **Payload format** | Sends an HTTP POST JSON request with `sheetName` and `developers` metrics (`completed`, `remaining`, `assigned`). | `{ "sheetName": "02 September 2026", "developers": [...] }` |
 | **Expected responses** | Your script should return `SUCCESS: ...` on completion or `ERROR: ...` on failure. | `SUCCESS: Updated '02 September 2026'` |
 
-## Export Cards (Spreadsheet Designer)
+## Export Cards
 
 | Rule | What you need to know | Example |
 | --- | --- | --- |

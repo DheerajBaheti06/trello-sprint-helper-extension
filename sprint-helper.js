@@ -3712,7 +3712,7 @@ function s4tCardsNativeSelection(boardData, query, renderedShortLinks) {
     $(document).on('keydown.s4tAttention', function (event) {
         if (event.key === 'Escape' && panel) { close(); if (button) button.focus(); }
     }).on('mousedown.s4tAttention', function (event) {
-        if (panel && !$(event.target).closest('#s4t-attention-panel, #s4t-attention-controls, #s4t-cards-launch, #s4t-icon-tooltip').length) close();
+        if (panel && !$(event.target).closest('#s4t-attention-panel, #s4t-attention-controls, #s4t-cards-launch, #s4t-icon-tooltip, #s4t-workflow-rules').length) close();
     });
     sync();
 })();
@@ -4963,6 +4963,12 @@ var s4tOpenCardsList = (function () {
                     row.className = 's4t-help-section'; label.textContent = section[0]; text.textContent = section[1];
                     row.append(label, text); tip.appendChild(row);
                 });
+                var rules = document.createElement('button'), from = owner;
+                rules.type = 'button'; rules.className = 's4t-help-rules';
+                rules.innerHTML = '<span>Workflow rules</span><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7M9 7h8v8"/></svg>';
+                rules.onmousedown = function (event) { event.preventDefault(); }; // Keep the focus, or the help would close before the click.
+                rules.onclick = function () { hide(); s4tWorkflowRules.open(from); };
+                tip.appendChild(rules);
             } else tip.textContent = owner.getAttribute('data-tooltip') || owner.getAttribute('aria-label');
             tip.hidden = false;
             var rect = owner.getBoundingClientRect(), bounds = tip.getBoundingClientRect();
@@ -4983,7 +4989,7 @@ var s4tOpenCardsList = (function () {
         var help = tip.classList.contains('s4t-interactive-help'), width = tip.offsetWidth, height = tip.offsetHeight, center = rect.left + rect.width / 2;
         var left = Math.max(8, Math.min(center - width / 2, window.innerWidth - width - 8));
         var below = help || !!owner.closest('.s4t-modal-header, .s4t-attention-header, .s4t-cards-header, .s4t-eow-header') || rect.top - height - 10 < 8;
-        if (owner.closest('#s4t-export-dialog')) below = rect.bottom + height + 10 <= window.innerHeight;
+        if (!help && owner.closest('#s4t-export-dialog')) below = rect.bottom + height + 10 <= window.innerHeight;
         tip.style.left = left + 'px';
         tip.style.top = (below ? rect.bottom + 10 : rect.top - height - 10) + 'px';
         if (help) tip.style.maxHeight = Math.max(120, window.innerHeight - rect.bottom - 18) + 'px';
