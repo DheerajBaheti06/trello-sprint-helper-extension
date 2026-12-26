@@ -539,6 +539,47 @@ test('points mismatch requires both values and matches either direction', () => 
     for (const name of ['(4/3) Task','(1/3) Task','(0) [0.5] Task','(2.5) {3} Task','(4.4) When Access rights are saved it gets saved but its giving an error messaged - Site Admin [4]','(1) [0] Task']) assert.equal(issues({name}).pointsMismatch,true,name);
     for (const name of ['(3/3) Task','(0) [0] Task','[3] Task','(3) Task','Task','(?) [4] Task']) assert.equal(issues({name}).pointsMismatch,false,name);
 });
+test('Points Logged but Still in Todo needs equal points and a Todo, Doing or Not Sure list', () => {
+    const logged = (name, list) => context.s4tAttentionIssues(card({name}), [], [], [], new Date(), [], list).loggedTodo;
+    for (const list of ['Todo','Dheeraj Todo','To Do','to-do','DOING','Dheeraj Doing','Not Sure','Ishan Not Sure']) assert.equal(logged('(5) Task [5]', list), true, list);
+    for (const list of ['Done','In Progress','Coding','Testing', undefined]) assert.equal(logged('(5) Task [5]', list), false, list);
+    for (const name of ['(5) Task','[5] Task','Task','(5) Task [4]','(5) Task [6]']) assert.equal(logged(name, 'Todo'), false, name);
+    assert.equal(logged('(2.5) Task {2.5}', 'Todo'), true);
+});
+
+test('Large Cards are above the limit, which is 5 until a valid one is set', () => {
+    const large = (name, limit) => context.s4tAttentionIssues(card({name}), [], [], [], new Date(), [], 'Todo', limit).largeCards;
+    for (const limit of [undefined, '', 'abc', '-1']) {
+        assert.equal(large('(8) Task', limit), true);
+        assert.equal(large('(5) Task', limit), false);
+    }
+    assert.equal(large('(3) Task', '2.5'), true);
+    assert.equal(large('(8) Task', '8'), false);
+    assert.equal(large('(1) Task', '0'), true);
+    assert.equal(large('Task [9]', '0'), false, 'Completed points are not the size of a card');
+});
+
+test('Missing Labels finds cards without any label, also while other labels are chosen', () => {
+    const none = card({idLabels: []}), labelled = card({idLabels: ['dev']});
+    const matches = (c, selected, labels, members = []) => context.s4tAttentionMatches(c, context.s4tAttentionIssues(c, [], []), selected, [], members, labels);
+    assert.equal(matches(none, ['missingLabels'], []), true);
+    assert.equal(matches(labelled, ['missingLabels'], []), false);
+    assert.equal(matches(none, ['missingLabels'], ['dev']), true);
+    assert.equal(matches(none, ['missingLabels'], ['__empty__']), true);
+    assert.equal(matches(none, ['scope'], ['dev']), false, 'Other checks still follow the chosen labels');
+    assert.equal(matches(none, ['missingLabels'], [], ['someone else']), false);
+});
+
+test('Attention evaluator uses the list name and refreshes when the limit changes', () => {
+    const evaluate = context.s4tCreateAttentionEvaluator();
+    const board = {cards:[card({id:'a',shortLink:'a',name:'(3) Task [3]',idChecklists:[]})],lists:[{id:'todo',name:'Dheeraj Doing'}],checklists:[],labels:[]};
+    const options = {required:'',selected:['loggedTodo'],excluded:[],members:[],labels:[],matchAll:false};
+    assert.equal(evaluate(board, options).count, 1);
+    assert.equal(evaluate({...board, lists:[{id:'todo',name:'Done'}]}, options).count, 0);
+    assert.equal(evaluate(board, {...options, selected:['largeCards']}).count, 0);
+    assert.equal(evaluate(board, {...options, selected:['largeCards'], largePoints:'2'}).count, 1);
+});
+
 test('required comments match H1-H3 headings, not prose, code, or H4', () => {
     const headings = context.s4tCommentHeadings('# TECH Design\n## **Test Cases:**\n### Branch ###\n#### Other\nTech Design in prose\n```md\n# Fake\n```\n> # Quoted');
     assert.deepEqual(Array.from(headings), ['tech design','test cases','branch']);

@@ -315,8 +315,8 @@
                 var isDone = card.dueComplete || (targetList && isDoneList(targetList.name));
                 return isDone ? 'Done' : 'In Progress';
             }
-            case 'desc': {
-                return card.desc || '';
+            case 'desc': { // As the card shows it, like Quick View's copy button, not Trello's Markdown source.
+                return (typeof s4tCardPeek !== 'undefined' && s4tCardPeek.descriptionText(card.desc)) || card.desc || '';
             }
             case 'url': {
                 if (card.shortUrl) return card.shortUrl;

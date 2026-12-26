@@ -153,6 +153,26 @@ test('s4tFilterAndSortCards respects list, member, label exclusions and Not Sure
     assert.deepEqual(res5.map(c => c.id), ['2', '1', '4']); // 8 pts, 3 pts, 2 pts
 });
 
+test('Description column shows the description as the card does, without Markdown backslashes', () => {
+    const extract = desc => cardExport.s4tExtractFieldValue({ id: 'c1', desc }, 'desc', {});
+    const columns = [{ id: 'c1', header: 'Description', source: 'desc' }];
+    const csv = desc => cardExport.s4tBuildExportCsv(columns, [{ id: 'c1', name: 'Card', desc }], {});
+
+    global.s4tCardPeek = require('../card-peek.js');
+    try {
+        assert.equal(extract('\\*\\*Cancelled Cheque (\\*\\*update)\n\n1\\. **Bold** and customer\\_id'), '**Cancelled Cheque (**update)\n1. Bold and customer_id');
+        assert.equal(extract('See [the sheet](https://example.com/a)'), 'See https://example.com/a', 'Links are written as their URL');
+        assert.equal(extract('C:\\\\dir'), 'C:\\dir', 'A backslash that the card shows stays');
+        assert.equal(extract(''), '');
+        assert.equal(extract(undefined), '');
+        // A formula hidden behind a backslash or an entity must still be neutralized.
+        assert.ok(csv('\\=1+1').includes('"\'=1+1"'));
+        assert.ok(csv('&#61;1+1').includes('"\'=1+1"'));
+    } finally {
+        delete global.s4tCardPeek;
+    }
+});
+
 test('s4tBuildExportCsv generates valid RFC-4180 CSV with UTF-8 BOM and formula neutralization', () => {
     const columns = [
         { id: 'c1', header: 'Area', source: 'list' },

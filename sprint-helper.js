@@ -2591,7 +2591,8 @@ async function s4tLoadAttentionComments(cards, fetchPage, valid, cache, force) {
     catch (error) { stopped = true; throw error; }
 }
 
-function s4tAttentionIssues(card, checklists, requiredNames, boardLabels, now, requiredComments) {
+var S4T_LARGE_POINTS = 5;
+function s4tAttentionIssues(card, checklists, requiredNames, boardLabels, now, requiredComments, listName, largePoints) {
     var points = parsePoints(card.name);
     var hotfix = (boardLabels || card.labels || []).some(function (label) {
         return /\bhot[\s-]*fix\b/i.test(label.name || '') &&
@@ -2613,6 +2614,11 @@ function s4tAttentionIssues(card, checklists, requiredNames, boardLabels, now, r
         unassigned: (card.idMembers || []).length === 0,
         missingCompleted: points.completed === null,
         pointsMismatch: points.assigned !== null && points.completed !== null && points.completed !== points.assigned,
+        // Every point is logged, but the card still waits in a Todo, Doing or Not Sure list.
+        loggedTodo: points.assigned !== null && points.completed === points.assigned &&
+            /\b(?:to[\s_-]*do|doing|not[\s_-]*sure)\b/i.test(listName || ''),
+        largeCards: points.assigned > (parseFloat(largePoints) >= 0 ? parseFloat(largePoints) : S4T_LARGE_POINTS),
+        missingLabels: !(card.idLabels || []).length,
         missingComments: Array.isArray(card.s4tCommentHeadings) && (requiredComments || []).some(function (name) {
             return !card.s4tCommentHeadings.some(function (heading) { return s4tCommentHeadingKey(heading) === s4tCommentHeadingKey(name); });
         }),
@@ -2649,7 +2655,9 @@ function s4tAttentionMatches(card, issues, selected, excluded, members, labels, 
     }
     return !card.closed && !s4tIsCommonCard(card) && excluded.indexOf(card.idList) === -1 &&
         (!selected.length || selected.some(function (key) { return issues[key]; })) &&
-        includes(card.idMembers || [], members) && includes(card.idLabels || [], labels);
+        includes(card.idMembers || [], members) &&
+        // A card found by "Missing Labels" can never have one of the chosen labels.
+        (includes(card.idLabels || [], labels) || !!issues.missingLabels && selected.indexOf('missingLabels') !== -1);
 }
 
 // Offer only lists containing eligible cards for the current member selection.
@@ -2705,12 +2713,13 @@ function s4tCreateAttentionEvaluator() {
     var snapshot, issueKey, flags, resultKey, result;
     return function (boardData, options, now) {
         now = now || new Date();
-        var nextIssueKey = JSON.stringify([options.required, options.requiredComments, now.getFullYear(), now.getMonth(), now.getDate()]);
+        var nextIssueKey = JSON.stringify([options.required, options.requiredComments, options.largePoints, now.getFullYear(), now.getMonth(), now.getDate()]);
         if (snapshot !== boardData || issueKey !== nextIssueKey) {
             snapshot = boardData; issueKey = nextIssueKey; resultKey = null;
             var lists = s4tAttentionChecklistMap(boardData.cards, boardData.checklists);
-            var names = s4tAttentionNames(options.required);
-            flags = boardData.cards.map(function (card) { return s4tAttentionIssues(card, lists[card.id] || [], names, boardData.labels, now, s4tAttentionNames(options.requiredComments)); });
+            var names = s4tAttentionNames(options.required), listNames = {};
+            (boardData.lists || []).forEach(function (list) { listNames[list.id] = list.name; });
+            flags = boardData.cards.map(function (card) { return s4tAttentionIssues(card, lists[card.id] || [], names, boardData.labels, now, s4tAttentionNames(options.requiredComments), listNames[card.idList], options.largePoints); });
         }
         var key = JSON.stringify([options.selected, options.excluded, options.members, options.labels, options.matchAll]);
         if (resultKey === key) return result;
@@ -2747,12 +2756,15 @@ function s4tCardsNativeSelection(boardData, query, renderedShortLinks) {
 (function () {
     if (typeof document === 'undefined') return;
     var board = null, data = null, selected = [], excluded = [], required = '', requiredComments = 'Tech Design\nTest Cases\nBranch';
-    var hideEmptyLists = false;
+    var hideEmptyLists = false, pinned = [], largePoints = '';
+    // Kept for all boards, because every sprint has a new one.
+    try { largePoints = localStorage.getItem('s4t-attention-large-points') || ''; } catch (_) { }
+    try { pinned = [].concat(JSON.parse(localStorage.getItem('s4t-attention-pinned')) || []); } catch (_) { }
     var memberFilters = [], labelFilters = [], matchAll = false, switching = false, nativeBlocked = false, dataWaiters = [];
     var evaluateAttention = s4tCreateAttentionEvaluator(), wasCompacted = false;
     function attentionResult() {
         if (!data) return { index: {}, ids: [], count: 0 };
-        var result = evaluateAttention(data, { required: required, requiredComments: requiredComments, selected: selected.filter(function (key) { return key !== 'missingComments' || data.s4tCommentsLoaded; }), excluded: excluded, members: memberFilters, labels: labelFilters, matchAll: matchAll });
+        var result = evaluateAttention(data, { required: required, requiredComments: requiredComments, largePoints: largePoints, selected: selected.filter(function (key) { return key !== 'missingComments' || data.s4tCommentsLoaded; }), excluded: excluded, members: memberFilters, labels: labelFilters, matchAll: matchAll });
         if (!excluded.length) return result;
         // A new/moved card can be absent from the snapshot while its current list is known.
         // Apply list exclusions to that live position without changing the cached evaluator.
@@ -2823,6 +2835,9 @@ function s4tCardsNativeSelection(boardData, query, renderedShortLinks) {
         estimate: '<path d="M7 3h10M7 21h10M8 3v4l4 5 4-5V3M8 21v-4l4-5 4 5v4"/>',
         missingCompleted: '<circle cx="12" cy="12" r="9" stroke-dasharray="4 3.07"/><path d="m8.300 12.3 2.5 2.5 4.9-5.2"/>',
         pointsMismatch: '<path d="M5 9h14M5 15h14M16 5 8 19"/>',
+        loggedTodo: '<path d="M20 10V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h4M8 9h8M8 13h3"/><circle cx="17" cy="17" r="4.500"/><path d="M17 14.8V17l1.500 1"/>',
+        largeCards: '<path d="M4 20V14M10 20V10M16 20V4M12.500 7.500 16 4l3.500 3.500"/>',
+        missingLabels: '<path d="M11 4H5a1 1 0 0 0-1 1v6l9 9 7-7zM8 8h.010M15 3l6 6M21 3l-6 6"/>',
         hotfixToday: '<path d="M12 3c1 3.5 5.5 5.5 5.5 11a5.500 5.5 0 0 1-11 0c0-2 1-3.5 2-4.5.500 1.5 1.3 2 2 2C10 8.5 10.5 5.5 12 3Z"/>',
         hotfix: '<path d="M13 2 4.5 13.5H11L10 22l8.500-11.5H12z"/>',
         hotfixDue: '<path d="M12 4 2.8 20h18.400zM12 10v4M12 17h.010"/>',
@@ -2863,7 +2878,7 @@ function s4tCardsNativeSelection(boardData, query, renderedShortLinks) {
         try {
             var stored = JSON.parse(localStorage.getItem('s4t-attention-filters-' + board) || '{}');
             selected = Array.isArray(stored.selected) ? stored.selected.filter(function (key) {
-                return ['scope', 'estimate', 'unassigned', 'missingCompleted', 'pointsMismatch', 'missingComments', 'hotfixToday', 'hotfix', 'hotfixDue', 'incomplete', 'complete', 'missing'].indexOf(key) !== -1;
+                return ['scope', 'missingLabels', 'estimate', 'unassigned', 'missingCompleted', 'pointsMismatch', 'loggedTodo', 'largeCards', 'missingComments', 'hotfixToday', 'hotfix', 'hotfixDue', 'incomplete', 'complete', 'missing'].indexOf(key) !== -1;
             }) : [];
             excluded = Array.isArray(stored.excluded) ? stored.excluded.filter(function (id) { return typeof id === 'string'; }) : [];
             memberFilters = Array.isArray(stored.members) ? stored.members.filter(function (id) { return typeof id === 'string'; }) : [];
@@ -3218,6 +3233,7 @@ function s4tCardsNativeSelection(boardData, query, renderedShortLinks) {
             panel.find('.s4t-attention-comment-progress').prop('hidden', !commentLoading);
             panel.find('.s4t-attention-comment-names').prop('hidden', selected.indexOf('missingComments') === -1);
             panel.find('.s4t-attention-required-names').prop('hidden', selected.indexOf('missing') === -1);
+            panel.find('.s4t-attention-large-points').prop('hidden', selected.indexOf('largeCards') === -1);
             panel.find('[data-attention-label]').each(function () { this.checked = !labelFilters.length || labelFilters.indexOf(this.getAttribute('data-attention-label')) !== -1; });
             panel.find('[data-attention-member]').each(function () { this.checked = !memberFilters.length || memberFilters.indexOf(this.getAttribute('data-attention-member')) !== -1; });
             panel.find('[data-attention-all-labels]').prop('checked', labelFilters.length === 0).prop('indeterminate', labelFilters.length > 0 && labelFilters.indexOf('__empty__') === -1);
@@ -3482,7 +3498,7 @@ function s4tCardsNativeSelection(boardData, query, renderedShortLinks) {
         panel = $('<section id="s4t-attention-panel" role="dialog" aria-label="Attention filters">');
         var heading = $('<div class="s4t-attention-heading">').append(
             $('<span class="s4t-attention-brand" aria-hidden="true">').html('<svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h16M4 12h16M4 18h16"/><circle cx="9" cy="6" r="2.2" fill="#fff"/><circle cx="16" cy="12" r="2.2" fill="#fff"/><circle cx="8" cy="18" r="2.2" fill="#fff"/></svg>'),
-            $('<div class="s4t-feature-title">').append($('<strong class="s4t-attention-title">').text('Attention'), s4tFeatureHelp("Attention", "Find cards that need updates.", "• Column-1 features\n• Get Copiable Assigned, Completed points, Cards count any moment\n• Select/Deselect members/labels at one click\n• Filter cards against custom Checklist names & Comments\n• Exclude All Todo Lists/Not Sure lists at one click\n• Syncable with Trello Filters", "Striictly shows what selected. points updated based on selection. Excluded label/Excluded Lists cards/points stays excluded.", "Select checks, members and labels. Enter required names when prompted. Double-click count/point badges to copy. Use Clear filters to reset.")),
+            $('<div class="s4t-feature-title">').append($('<strong class="s4t-attention-title">').text('Attention'), s4tFeatureHelp("Attention", "Find cards that need updates.", "• Column-1 features: pin the ones you use most\n• Get Copiable Assigned, Completed points, Cards count any moment\n• Select/Deselect members/labels at one click\n• Filter cards against custom Checklist names & Comments\n• Exclude All Todo Lists/Not Sure lists at one click\n• Syncable with Trello Filters", "Striictly shows what selected. points updated based on selection. Excluded label/Excluded Lists cards/points stays excluded.", "Select checks, members and labels. Enter required names when prompted. Double-click count/point badges to copy. Use Clear filters to reset.")),
             $('<span class="s4t-attention-pause-message" role="status" hidden>').text('Attention is paused while Trello filters are active. Use Attention to switch.'),
             $('<div class="s4t-attention-metrics">').append(
                 $('<span class="s4t-attention-count s4t-metric-badge" role="button" tabindex="0" data-tooltip="Double-click to copy matching card count">'),
@@ -3502,7 +3518,23 @@ function s4tCardsNativeSelection(boardData, query, renderedShortLinks) {
             $('<button type="button" data-use-attention>').text('Use Attention').on('click', function () { switchToAttention(function () { }); }))));
         var columns = $('<div class="s4t-attention-columns">');
         var checks = $('<div>').append($('<h3>').text('Find cards needing attention'),
-            $('<p>').text('Match any selected check, plus the chosen members and labels.'));
+            $('<p>').text('Shows cards that match any toggle you turn on. u can aslo Pin the ones you use most for quick use.'));
+        // Each check has its own section; a pinned one moves to the section on top.
+        var entries = [], section;
+        function startSection(title, name) {
+            section = $('<div class="s4t-attention-section">').attr('data-section', name).append($('<h4>').text(title)).appendTo(checks);
+            return section;
+        }
+        function placeChecks() {
+            entries.forEach(function (entry) {
+                var on = pinned.indexOf(entry.key) !== -1;
+                (on ? pinnedSection : entry.section).append(entry.node);
+                entry.pin.attr({ 'aria-pressed': String(on), 'data-tooltip': on ? 'Unpin' : 'Pin to top' });
+            });
+            checks.children('.s4t-attention-section').each(function () { this.hidden = this.children.length < 2; });
+            // The first section needs its name only when pinned checks stand above it.
+            generalSection.children('h4').prop('hidden', pinnedSection[0].hidden);
+        }
         function option(key, label, tooltip) {
             var input = $('<input type="checkbox">').attr('data-check', key).prop('checked', selected.indexOf(key) !== -1);
             input.on('change', function () {
@@ -3521,29 +3553,52 @@ function s4tCardsNativeSelection(boardData, query, renderedShortLinks) {
                 apply();
                 if (key === 'missingComments' && this.checked) { if (data) loadComments(); else fetchData(); }
             });
-            checks.append(checkRow(input, key, label, tooltip));
+            return checkRow(input, key, label, tooltip);
         }
-        // Icon, name and switch. The description is the row's tooltip, as in Settings.
+        // Icon, name, pin and switch. The description is the row's tooltip, as in Settings.
         function checkRow(input, icon, label, tooltip) {
-            var row = $('<label class="s4t-attention-option s4t-attention-check">').append(input, panelIcon(checkIcons[icon], icon), $('<span>').text(label));
+            var pin = $('<button type="button" class="s4t-attention-pin">').attr('aria-label', 'Pin ' + label + ' to top')
+                .html('<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 3h6l-1 7 4 4v2H6v-2l4-4-1-7ZM12 16v5"/></svg>')
+                .on('click', function (event) {
+                    event.preventDefault(); // The row itself switches the check.
+                    pinned = pinned.indexOf(icon) === -1 ? pinned.concat(icon) : pinned.filter(function (key) { return key !== icon; });
+                    try { localStorage.setItem('s4t-attention-pinned', JSON.stringify(pinned)); } catch (_) { /* Session still works. */ }
+                    document.dispatchEvent(new Event('s4t-dismiss-tooltip'));
+                    placeChecks();
+                    this.focus({ preventScroll: true });
+                });
+            var row = $('<label class="s4t-attention-option s4t-attention-check">').append(input, panelIcon(checkIcons[icon], icon), pin, $('<span>').text(label));
             if (tooltip) { row.attr('data-tooltip', tooltip); input.attr('aria-description', tooltip); }
-            return row;
+            var node = $('<div class="s4t-attention-entry">').append(row).appendTo(section);
+            entries.push({ key: icon, node: node, pin: pin, section: section });
+            return node;
         }
-        checks.append(checkRow($('<input type="checkbox" data-hide-empty-lists>').prop('checked', hideEmptyLists).on('change', function () { hideEmptyLists = this.checked; apply(); }),
-            'empty', 'Hide empty lists', 'Hide lists with no matching cards. Original list order is preserved.'));
+        var pinnedSection = startSection('Pinned', 'pinned'), generalSection = startSection('General', 'general');
+        checkRow($('<input type="checkbox" data-hide-empty-lists>').prop('checked', hideEmptyLists).on('change', function () { hideEmptyLists = this.checked; apply(); }),
+            'empty', 'Hide empty lists', 'Hide lists with no matching cards. Original list order is preserved.');
         option('scope', 'Missing Scope', 'description is missing');
+        option('missingLabels', 'Missing Labels', 'no product, dev or other label');
+        startSection('Points', 'points');
         option('estimate', 'Missing Assigned Points', 'assigned points missing');
         option('missingCompleted', 'Missing Completed Points', 'completed points missing');
         option('pointsMismatch', 'Points mismatch', 'Assigned and completed points differ. Excludes cards missing either or both values. Zero(0) counts as a value.');
+        option('loggedTodo', 'Points Logged but Still in Todo', 'completed = assigned points, but still in a Todo, Doing or Not Sure list');
+        option('largeCards', 'Large Cards', 'cardswith assigned points exceeding a defined limit').append(
+            $('<div class="s4t-attention-large-points" hidden>').append($('<label>').append(document.createTextNode('More than '),
+                $('<input type="number" min="0" step="0.5">').attr('placeholder', S4T_LARGE_POINTS).val(largePoints).on('input', function () {
+                    largePoints = this.value;
+                    try { localStorage.setItem('s4t-attention-large-points', largePoints); } catch (_) { /* Session still works. */ }
+                    apply();
+                }), document.createTextNode(' assigned points'))));
         // option('unassigned', 'Unassigned — no member'); // we already have this in members selection
-        checks.append($('<h4 data-preference-section="hotfix">').text('Hotfix'));
+        startSection('Hotfix', 'hotfix');
         option('hotfixToday', "Today's Hotfix", 'due date/time is of today');
         option('hotfix', 'All Hotfix Cards', 'includes past, present, and future due dates');
         option('hotfixDue', 'Already Due Hotfix cards', 'due date/time is past');
-        checks.append($('<h4 data-preference-section="checklists">').text('Checklists'));
+        startSection('Checklists', 'checklists');
         option('incomplete', 'Unchecked Items Remain', 'Checklist Items and Amazing Fields');
         option('complete', 'All Items Complete', 'Checklist Items and Amazing Fields');
-        option('missing', 'Missing checklists');
+        var missingChecklists = option('missing', 'Missing checklists');
         var requiredFields = $('<div class="s4t-attention-required-names" hidden>');
         requiredFields.append($('<label for="s4t-attention-names">').text('Required checklist names (new lines or commas)'));
         requiredFields.append($('<textarea id="s4t-attention-names" rows="3" placeholder="Process\Impact\nDependancies">').val(required).on('input', function () {
@@ -3552,9 +3607,9 @@ function s4tCardsNativeSelection(boardData, query, renderedShortLinks) {
             apply();
         }));
         requiredFields.append($('<p>').text('Shows cards missing at least one name. Case and extra spaces are ignored. Leave blank for cards with no checklists.'));
-        checks.append(requiredFields);
-        checks.append($('<h4 data-preference-section="comments">').text('Comments'));
-        option('missingComments', 'Missing required comments', 'Missing at least one required H1, H2 or H3 comment heading. Case-insensitive; comments only.');
+        missingChecklists.append(requiredFields);
+        startSection('Comments', 'comments');
+        var missingComments = option('missingComments', 'Missing required comments', 'Missing at least one required H1, H2 or H3 comment heading. Case-insensitive; comments only.');
         var commentFields = $('<div class="s4t-attention-comment-names" hidden>');
         commentFields.append($('<div class="s4t-attention-comment-progress" aria-hidden="true" hidden>'));
         commentFields.append($('<label for="s4t-attention-comment-names">').text('Required comment headings (new lines or commas)'));
@@ -3564,7 +3619,8 @@ function s4tCardsNativeSelection(boardData, query, renderedShortLinks) {
             apply();
         }));
         commentFields.append($('<p>').text('Shows cards missing any listed heading across their comments. H1–H3 only; case and extra spaces ignored. Test Cases/Testcases, Branch/Branches and Tech/Technical Design match. Enter at least one name.'));
-        checks.append(commentFields);
+        missingComments.append(commentFields);
+        placeChecks();
         var lists = $('<div>').append(
             $('<div class="s4t-attention-column-heading">').append($('<h3>').text('Exclude lists'), $('<div class="s4t-attention-list-groups">')),
             $('<p>').text('Cards in checked lists are hidden, regardless of the selected checks.'),

@@ -8027,6 +8027,7 @@ body.s4t-stepper-dragging * {
     font-weight: 700;
     line-height: 1.35;
 }
+#s4t-attention-panel [data-section="pinned"] h4 { margin-top: 0; padding-top: 0; border-top: 0; }
 #s4t-attention-panel p { margin: 0; color: var(--s4t-at-muted); font-size: 13.5px; line-height: 1.4; }
 #s4t-attention-panel .s4t-attention-columns > div > p { box-sizing: border-box; min-height: 48px; padding: 0 2px 10px; }
 #s4t-attention-panel p.s4t-attention-note { padding: 8px 11px; border-radius: 10px; background: var(--s4t-at-accent-soft); color: var(--s4t-at-text); font-weight: 500; }
@@ -8090,7 +8091,7 @@ body.s4t-stepper-dragging * {
 #s4t-attention-panel input[type="checkbox"]:checked { border-color: var(--s4t-at-accent); background: var(--s4t-at-accent); }
 #s4t-attention-panel input[type="checkbox"]:checked::before { transform: scale(1); }
 
-/* Checks: icon | name | switch. Slightly tighter, so all twelve fit without scrolling. */
+/* Checks: icon | name | pin | switch. Slightly tighter, so more of them fit without scrolling. */
 #s4t-attention-panel .s4t-attention-check { min-height: 35px; margin-bottom: 3px; padding-block: 3px; }
 #s4t-attention-panel .s4t-attention-tile {
     display: inline-flex;
@@ -8106,7 +8107,7 @@ body.s4t-stepper-dragging * {
 }
 #s4t-attention-panel .s4t-attention-tile svg { overflow: visible; }
 #s4t-attention-panel .s4t-attention-option:is(:hover, :has(input:checked)) .s4t-attention-tile { background: var(--s4t-at-icon); color: var(--s4t-at-text); }
-#s4t-attention-panel .s4t-attention-check input[type="checkbox"] { order: 1; width: 34px; height: 20px; border: 0; border-radius: 999px; background: var(--s4t-at-switch-off); }
+#s4t-attention-panel .s4t-attention-check input[type="checkbox"] { order: 2; width: 34px; height: 20px; border: 0; border-radius: 999px; background: var(--s4t-at-switch-off); }
 #s4t-attention-panel .s4t-attention-check input[type="checkbox"]::before {
     inset: 2px auto auto 2px;
     width: 16px;
@@ -8122,6 +8123,35 @@ body.s4t-stepper-dragging * {
 #s4t-attention-panel .s4t-attention-check input[type="checkbox"]:checked::before { transform: translateX(14px); }
 #s4t-attention-panel .s4t-attention-check:active input[type="checkbox"]::before { width: 20px; }
 #s4t-attention-panel .s4t-attention-check:active input[type="checkbox"]:checked::before { transform: translateX(10px); }
+/* Pin: an outline on every row, filled teal on the pinned ones */
+#s4t-attention-panel .s4t-attention-pin {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    order: 1;
+    flex: 0 0 auto;
+    box-sizing: border-box;
+    width: 26px;
+    min-width: 0;
+    height: 26px;
+    min-height: 0;
+    margin: 0 -4px;
+    padding: 0;
+    border: 0;
+    border-radius: 8px;
+    background: transparent;
+    color: var(--s4t-at-muted);
+    box-shadow: none;
+    cursor: pointer;
+    transition: background-color 0.15s ease, color 0.15s ease;
+}
+#s4t-attention-panel .s4t-attention-pin svg { transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1); }
+#s4t-attention-panel .s4t-attention-check:hover .s4t-attention-pin { color: var(--s4t-at-text); }
+#s4t-attention-panel .s4t-attention-pin:hover { background: var(--s4t-at-accent-border); }
+#s4t-attention-panel .s4t-attention-pin:hover svg { transform: rotate(-14deg) scale(1.14); }
+#s4t-attention-panel .s4t-attention-pin:active svg { transform: scale(0.84); }
+#s4t-attention-panel .s4t-attention-pin[aria-pressed="true"] { color: var(--s4t-at-accent); }
+#s4t-attention-panel .s4t-attention-pin[aria-pressed="true"] path { fill: currentColor; }
 /* One short movement that fits the icon */
 #s4t-attention-panel .s4t-attention-check:hover .s4t-attention-tile svg { animation: s4t-attention-nudge 0.45s ease-in-out; }
 #s4t-attention-panel .s4t-attention-check:hover :is(.s4t-attention-tile-hotfixToday, .s4t-attention-tile-hotfix) svg { animation-name: s4t-attention-flicker; }
@@ -8188,8 +8218,23 @@ body.s4t-stepper-dragging * {
 #s4t-attention-panel .s4t-attention-group-toggle:has(input:disabled) { opacity: 0.5; pointer-events: none; }
 
 /* Required names, shown under their check */
-#s4t-attention-panel :is(.s4t-attention-required-names, .s4t-attention-comment-names) { margin: 2px 0 8px; padding: 11px 12px; border: 1px solid var(--s4t-at-border); border-radius: 12px; animation: s4t-attention-rise 0.24s cubic-bezier(0.16, 1, 0.3, 1); }
-#s4t-attention-panel :is(.s4t-attention-required-names, .s4t-attention-comment-names) label { display: block; margin: 0; color: var(--s4t-at-text); font-size: 13.5px; font-weight: 600; line-height: 1.4; }
+#s4t-attention-panel :is(.s4t-attention-required-names, .s4t-attention-comment-names, .s4t-attention-large-points) { margin: 2px 0 8px; padding: 11px 12px; border: 1px solid var(--s4t-at-border); border-radius: 12px; animation: s4t-attention-rise 0.24s cubic-bezier(0.16, 1, 0.3, 1); }
+#s4t-attention-panel :is(.s4t-attention-required-names, .s4t-attention-comment-names, .s4t-attention-large-points) label { display: block; margin: 0; color: var(--s4t-at-text); font-size: 13.5px; font-weight: 600; line-height: 1.4; }
+#s4t-attention-panel .s4t-attention-large-points input {
+    box-sizing: border-box;
+    width: 64px;
+    height: 32px;
+    margin: 0 4px;
+    padding: 0 4px 0 10px;
+    border: 1px solid var(--s4t-at-box);
+    border-radius: 8px;
+    background: var(--s4t-at-input);
+    color: var(--s4t-at-text);
+    box-shadow: none;
+    font: inherit;
+    font-size: 14px;
+    transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
 #s4t-attention-panel textarea {
     box-sizing: border-box;
     width: 100%;
@@ -8206,8 +8251,8 @@ body.s4t-stepper-dragging * {
     resize: vertical;
     transition: border-color 0.15s ease, box-shadow 0.15s ease;
 }
-#s4t-attention-panel textarea::placeholder { color: var(--s4t-at-muted); opacity: 0.85; }
-#s4t-attention-panel textarea:focus { border-color: var(--s4t-at-accent); outline: none; box-shadow: 0 0 0 3px var(--s4t-at-accent-border); }
+#s4t-attention-panel :is(textarea, .s4t-attention-large-points input)::placeholder { color: var(--s4t-at-muted); opacity: 0.85; }
+#s4t-attention-panel :is(textarea, .s4t-attention-large-points input):focus { border-color: var(--s4t-at-accent); outline: none; box-shadow: 0 0 0 3px var(--s4t-at-accent-border); }
 #s4t-attention-panel .s4t-attention-comment-progress { height: 4px; margin-bottom: 9px; border-radius: 999px; background: linear-gradient(90deg, var(--s4t-at-line), var(--s4t-at-accent), var(--s4t-at-line)); background-size: 200% 100%; animation: s4t-comment-progress 1.2s linear infinite; }
 
 /* Paused by Trello's own filters */
@@ -8322,6 +8367,7 @@ body.s4t-stepper-dragging * {
     #s4t-attention-panel .s4t-attention-columns { gap: 8px; padding: 10px; }
     #s4t-attention-panel .s4t-attention-columns.s4t-loading-surface > .s4t-attention-ghost { inset: 10px; gap: 8px; }
     #s4t-attention-panel .s4t-attention-option { gap: 7px; padding: 5px 7px; }
+    #s4t-attention-panel .s4t-attention-check .s4t-attention-tile { display: none; }
     #s4t-attention-panel .s4t-attention-hint { display: none; }
     #s4t-attention-panel .s4t-attention-footer { justify-content: flex-end; padding: 9px 12px; }
 }

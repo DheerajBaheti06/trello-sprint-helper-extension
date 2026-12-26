@@ -26,6 +26,9 @@ Only the rules that can change your results. Match these conventions when settin
 | **Missing required comments** | Looks for your names as **H1, H2 or H3 headings across comments**, not plain text or description text. Any missing heading makes the card match. Case is ignored; common variants are accepted. | Required: `Tech Design, Test Cases, Branch`. `TESTCASES` and `Branches` match; missing Tech Design still keeps the card in results. |
 | **Missing checklists** | Any missing checklist name makes the card match. Case and extra spaces are ignored. | Required: `Process, Impact`. A card with only Process still appears. |
 | **Points mismatch** | Matches unequal assigned/completed values. Cards missing either value are excluded; zero is a valid value. | `(5) Task [2]` matches. `(5) Task` does not. |
+| **Points Logged but Still in Todo** | Assigned and completed points are equal, but the list name has `Todo`, `Doing` or `Not Sure`. | `(5) Task [5]` in `Dheeraj Doing` matches. In `Done` it does not. |
+| **Large Cards** | Assigned points are **exceeding** defined limit, not equal to it. The limit is 5 until you change it, and is kept for all boards. | Limit 5: `(8) Task` matches. `(5) Task` does not. |
+| **Missing Labels** | The card has no label at all: no product, dev or other board label. One label of any kind is enough to skip it. | A card with only a dev label is not shown. |
 
 ## EOW Update
 
