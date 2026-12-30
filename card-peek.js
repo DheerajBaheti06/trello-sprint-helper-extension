@@ -1355,7 +1355,7 @@ var s4tCardPeek = (function () {
         if (typeof MutationObserver !== 'undefined' && document.body) {
             new MutationObserver(function (mutations) {
                 checkModalRoute();
-                if (isCardModalOpen() && popover && popover.classList.contains('s4t-active')) {
+                if (popover && popover.classList.contains('s4t-active') && isCardModalOpen()) {
                     closePeek();
                 }
                 var shouldMount = false;

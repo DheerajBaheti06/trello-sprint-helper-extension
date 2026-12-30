@@ -296,7 +296,7 @@ test('card-peek.js immediately closes peek when a card is clicked or modal route
     // Modal route detection
     assert.ok(src.includes('if (current && popover && popover.classList.contains(\'s4t-active\')) {\n                closePeek();\n            }'), 'Must close peek immediately when route changes to /c/...');
     // MutationObserver modal check
-    assert.ok(src.includes('if (isCardModalOpen() && popover && popover.classList.contains(\'s4t-active\')) {\n                    closePeek();\n                }'), 'MutationObserver must close peek if modal dialog appears');
+    assert.ok(src.includes('if (popover && popover.classList.contains(\'s4t-active\') && isCardModalOpen()) {\n                    closePeek();\n                }'), 'MutationObserver must close peek if modal dialog appears');
 });
 
 test('isCardModalOpen accurately distinguishes between board shell container and an open card modal', () => {

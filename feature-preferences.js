@@ -12,6 +12,7 @@ var s4tPreferences = (function () {
         hideNativeFilter: '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"/><line x1="3" y1="3" x2="21" y2="21"/></svg>',
         checkAll: '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="m8 12 3 3 5-6"/></svg>',
         commentScroll: '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v18M7 7l5-4 5 4M7 17l5 4 5-4"/></svg>',
+        leftNav: '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="5" cy="5" r="2" fill="currentColor"/><circle cx="5" cy="12" r="2"/><circle cx="5" cy="19" r="2"/><path d="M11 5h9M11 12h9M11 19h9"/></svg>',
         cardCopy: '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V4H4v12h4"/></svg>',
         commentCopy: '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>',
         cardShare: '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V3m-4 4 4-4 4 4M5 12v8a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-8"/></svg>',
@@ -20,33 +21,35 @@ var s4tPreferences = (function () {
         laserPointer: '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="m5 14 9-9 5 5-9 9-5-5Zm-1 1-2 6 6-2M13 6l5 5"/><path d="M13 21h8" stroke="#ef3340" stroke-width="2.5"/></svg>',
         exportCards: '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M3 15h18M9 3v18M15 3v18"/></svg>'
     };
+    // Third value: the tooltip. A list of [name, text] shows one row for each, with a divider between them.
     var groups = [
         ['Board features', [
             // ['members', 'Members Burndown', 'Team and member points, progress and card counts.', '#membersBurndownLink, #s4t-modal-overlay'],
-            ['attention', 'Attention filters', 'Find cards needing updates.', '#s4t-attention-controls, #s4t-attention-panel'],
+            ['attention', 'Attention filters', 'Find cards that need updates, such as missing points or labels.', '#s4t-attention-controls, #s4t-attention-panel'],
             ['cardsList', 'Cards List', 'Select cards and create Slack messages.', '#s4t-cards-launch, #s4t-cards-overlay'],
-            ['eow', 'EOW Update', 'Create weekly task reports.', '#s4t-eow-launch, #s4t-eow-overlay'],
-            ['exportCards', 'Export Cards', 'Interactive sheet designer and card exporter.', '#s4t-export-launch, #s4t-export-overlay, #s4t-burndown-export-btn, .js-export-excel, #s4t-excel-export-menu-item, .s4t-menu-excel-item, .s4t-menu-excel-export, li:has(> .js-export-excel), li:has(> #s4t-excel-export-menu-item)']
+            ['eow', 'EOW Update', 'Create a member’s weekly Slack update.', '#s4t-eow-launch, #s4t-eow-overlay'],
+            ['exportCards', 'Export Cards', [['Download', 'Pick your columns and save the cards as Excel or CSV.'], ['Google Sheets', 'Copy the same sheet and paste it into Google Sheets.']], '#s4t-export-launch, #s4t-export-overlay, #s4t-burndown-export-btn, .js-export-excel, #s4t-excel-export-menu-item, .s4t-menu-excel-item, .s4t-menu-excel-export, li:has(> .js-export-excel), li:has(> #s4t-excel-export-menu-item)']
         ]],
         ['Charts', [
-            ['charts', 'Sprint charts', 'Developer points and label distribution, including pop-out charts.', '#s4t-charts-action, .s4t-chart-overlay']
+            ['charts', 'Sprint charts', [['Points by developer', 'See how the points are shared in the team.'], ['Cards by label', 'See how many cards each label has.'], ['Pop-out', 'Open a chart in its own window.']], '#s4t-charts-action, .s4t-chart-overlay']
         ]],
         ['Special', [
-            ['hideNativeFilter', 'Hide Trello built-in filter', 'Hides Trello filters and clears restored native filters; Attention stays unchanged.']
+            ['hideNativeFilter', 'Hide Trello built-in filter', 'Hide Trello’s own filter button and clear its filters. Attention filters keep working.']
         ]],
         ['Card tools', [
             ['commentSearch', 'Comment search', 'Find text inside card comments.', '.s4t-comment-navigator'],
             ['cardShare', 'Share card link', 'Copy the card link from the button after comment search.', '.s4t-card-copy-share'],
-            ['reviewMode', 'Review mode', 'Expand comments by hiding the left card section.', '.s4t-comment-layout-toggle:not(.s4t-review-marker)'],
-            ['laserPointer', 'Laser pointer', 'Temporary highlights over the title, description and comments.', '.s4t-review-marker'],
-            ['checkAll', 'Check All', 'Complete every item in a checklist.', '.s4t-checklist-actions'],
-            ['cardCopy', 'Copy title and description', 'Copy title(without points) or description.', '.s4t-card-copy-title, .s4t-card-copy-description'],
-            ['commentScroll', 'Comment scroll arrows', 'Move to the top or bottom of comments.', '.s4t-comment-jumps'],
+            ['reviewMode', 'Review mode', 'Hide the left side of a card so comments get the full width.', '.s4t-comment-layout-toggle:not(.s4t-review-marker)'],
+            ['laserPointer', 'Laser pointer', 'Draw temporary red marks on the title, description and comments.', '.s4t-review-marker'],
+            ['checkAll', 'Checklist tools', [['Check All', 'Tick every item of a checklist in one click.'], ['Expand', 'Open a checklist in a wide view to read long items.']], '.s4t-checklist-actions'],
+            ['cardCopy', 'Copy title and description', [['Title', 'Copy the card title without its points.'], ['Description', 'Copy the full description with its formatting.']], '.s4t-card-copy-title, .s4t-card-copy-description'],
+            ['leftNav', 'Quick navigation', [['Arrows', 'Go to the top or bottom of the card details.'], ['Dots', 'One dot for each section. Click a dot to jump there.'], ['⇄ Switch', 'Only one of the two is used at a time.']]],
+            ['commentScroll', 'Comment scroll arrows', 'Move to the top or bottom of comments.', '.s4t-comment-jumps[aria-label="Scroll comments"]'],
             ['commentCopy', 'Copy comments', 'Copy a comment with formatting in one click.', '.s4t-card-copy-comment']
         ]],
         ['Card listing', [
-            ['titlePoints', 'View points (Quick editing)', 'Highlighted assigned/completed point brackets in card titles.'],
-            ['cardPeek', 'Quick View (Peek Out)', 'Hover card icon to preview description scope, checklists, and comment status.', '.s4t-card-peek-btn, .s4t-card-peek-popover, .s4t-card-peek-backdrop']
+            ['titlePoints', 'View points (Quick editing)', [['( ) Assigned', 'Highlight the assigned points in the card title.'], ['[ ] Completed', 'Highlight the completed points in the card title.'], ['Quick editing', 'Click the title to change either number.']]],
+            ['cardPeek', 'Quick View (Peek Out)', 'Hover the icon on a card to see its description, checklists and comment status without opening it.', '.s4t-card-peek-btn, .s4t-card-peek-popover, .s4t-card-peek-backdrop']
         ]]
     ];
     var ids = new Set(groups.flatMap(function (group) { return group[1].map(function (entry) { return entry[0]; }); }));
@@ -54,6 +57,7 @@ var s4tPreferences = (function () {
         var next = {};
         if (saved && typeof saved === 'object' && !Array.isArray(saved)) ids.forEach(function (id) { if (typeof saved[id] === 'boolean') next[id] = saved[id]; });
         if (saved && ['native', 'times', 'georgia'].includes(saved.fontFamily)) next.fontFamily = saved.fontFamily;
+        if (saved && saved.leftNavStyle === 'dots') next.leftNavStyle = 'dots';
         if (saved && typeof saved.sheetsDeploymentId === 'string') next.sheetsDeploymentId = saved.sheetsDeploymentId.trim();
         if (saved && typeof saved.sheetsVerified === 'boolean') next.sheetsVerified = saved.sheetsVerified;
         else if (next.sheetsDeploymentId && typeof localStorage !== 'undefined' && localStorage.getItem('s4t_sheets_verified') === 'true') next.sheetsVerified = true;
@@ -144,7 +148,7 @@ var s4tPreferences = (function () {
         function filterTexts(item) {
             if (!item.matches('label')) return [textOf(item, 'legend, .s4t-pref-font-title, .s4t-preferences-sheets-title'), ''];
             var section = item.closest('.s4t-preferences-card-grid section');
-            return [textOf(item, '.s4t-preference-title'), textOf(item.closest('fieldset'), 'legend') + ' ' + (section ? textOf(section, 'h3') : '')];
+            return [textOf(item, '.s4t-preference-title, .s4t-pref-swap'), textOf(item.closest('fieldset'), 'legend') + ' ' + (section ? textOf(section, 'h3') : '')];
         }
         // Headings only count when no name matches.
         function filterMatches(items, query) {
@@ -177,6 +181,8 @@ var s4tPreferences = (function () {
                     var match = matches.indexOf(label) !== -1;
                     label.classList.toggle('is-filtered-out', !match);
                     label.querySelector('input').disabled = !match;
+                    var swap = label.querySelector('.s4t-pref-swap');
+                    if (swap) swap.disabled = !match || !enabled('leftNav');
                     if (match) fieldHasVisible = true;
                 });
                 Array.from(field.querySelectorAll('.s4t-preferences-card-grid section')).forEach(function (sec) {
@@ -207,11 +213,19 @@ var s4tPreferences = (function () {
         // The description stays in the label, so the filter and screen readers still use it.
         var tip = document.createElement('div'), tipHost = null, tipTimer;
         tip.className = 's4t-pref-tip'; tip.setAttribute('aria-hidden', 'true');
+        function fillNote(note, text) {
+            if (!Array.isArray(text)) { note.textContent = text; return; }
+            text.forEach(function (row) {
+                var line = document.createElement('span'), name = document.createElement('strong');
+                name.textContent = row[0]; line.append(name, ' ' + row[1]); note.append(line, ' ');
+            });
+        }
         function hideTip() { clearTimeout(tipTimer); tipHost = null; tip.classList.remove('is-visible'); }
         function placeTip() {
             var note = tipHost && tipHost.isConnected && tipHost.querySelector('small');
             if (!note) { hideTip(); return; }
-            tip.textContent = note.textContent;
+            tip.replaceChildren.apply(tip, Array.from(note.cloneNode(true).childNodes));
+            tip.classList.toggle('has-rows', !!note.firstElementChild);
             var box = tipHost.getBoundingClientRect(), width = tip.offsetWidth, height = tip.offsetHeight, center = box.left + box.width / 2;
             var left = Math.max(8, Math.min(center - width / 2, window.innerWidth - width - 8)), below = box.top - height - 10 < 8;
             tip.style.left = Math.round(left) + 'px';
@@ -235,6 +249,24 @@ var s4tPreferences = (function () {
         container.addEventListener('scroll', hideTip);
         function close() { hideTip(); clearTimeout(statusTimer); clearTimeout(statusClearTimer); modal.remove(); modal = null; if (previous && previous.isConnected) previous.focus(); }
         dialog.querySelector('[aria-label="Close settings"]').onclick = close;
+        // Arrows ⇄ Dots: both names are shown, only the lit one is used in cards.
+        function makeSwap() {
+            var swap = document.createElement('button'); swap.type = 'button'; swap.className = 's4t-pref-swap';
+            swap.innerHTML = '<span>Arrows</span> <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h16M16 4l4 4-4 4M20 16H4M8 12l-4 4 4 4"/></svg> <span>Dots</span>';
+            function show() {
+                var dots = values.leftNavStyle === 'dots';
+                swap.firstChild.classList.toggle('is-active', !dots); swap.lastChild.classList.toggle('is-active', dots);
+                swap.setAttribute('aria-label', dots ? 'Dots in use. Switch to arrows' : 'Arrows in use. Switch to dots');
+            }
+            swap.onclick = function () {
+                var dots = values.leftNavStyle !== 'dots';
+                if (!save(Object.assign({}, values, { leftNavStyle: dots ? 'dots' : 'arrows' }))) { setStatus('Could not save preferences. Try again.', true); return; }
+                show(); playIcon(swap.querySelector('svg'), [{ transform: 'none' }, { transform: 'rotate(180deg)' }], 360);
+                setStatus('Quick navigation now uses ' + (dots ? 'dots.' : 'arrows.'));
+            };
+            show();
+            return swap;
+        }
         function render() {
             hideTip();
             container.textContent = '';
@@ -562,7 +594,7 @@ var s4tPreferences = (function () {
                         heading.appendChild(icon);
                     }
                     text.appendChild(heading);
-                    if (entry[2]) { var note = document.createElement('small'); note.textContent = entry[2]; text.appendChild(note); }
+                    if (entry[2]) { var note = document.createElement('small'); fillNote(note, entry[2]); text.appendChild(note); }
                     input.onchange = function () {
                         var next = Object.assign({}, values); next[entry[0]] = input.checked;
                         if (save(next)) {
@@ -570,6 +602,7 @@ var s4tPreferences = (function () {
                             playIcon(label.querySelector('.s4t-preference-icon'), input.checked
                                 ? [{ transform: 'scale(0.6) rotate(-25deg)' }, { transform: 'scale(1.25) rotate(8deg)' }, { transform: 'none' }]
                                 : [{ transform: 'scale(1)' }, { transform: 'scale(0.72)' }, { transform: 'scale(1)' }], 420);
+                            if (entry[0] === 'leftNav') label.querySelector('.s4t-pref-swap').disabled = !input.checked;
                             updateActiveCount();
                             setStatus(input.checked ? entry[1] + ' enabled.' : entry[1] + ' hidden.');
                         } else {
@@ -579,7 +612,8 @@ var s4tPreferences = (function () {
                         }
                     };
                     label.append(input,text);
-                    var area=['commentSearch','cardShare','reviewMode','laserPointer'].includes(entry[0])?'Topbar':['checkAll','cardCopy'].includes(entry[0])?'Left container':'Right container';
+                    if (entry[0] === 'leftNav') label.append(makeSwap());
+                    var area=['commentSearch','cardShare','reviewMode','laserPointer'].includes(entry[0])?'Topbar':entry[0]==='leftNav'||['checkAll','cardCopy'].includes(entry[0])?'Left container':'Right container';
                     (listingGrid||sections[area]||field).appendChild(label);
                 });
                 if(group[0]==='Charts'||group[0]==='Special'){
@@ -614,6 +648,7 @@ var s4tPreferences = (function () {
     apply();
     return {
         enabled: enabled,
+        leftNav: function () { return !enabled('leftNav') ? '' : values.leftNavStyle || 'arrows'; },
         open: open,
         fontFamily: fontFamily,
         icon: function (id) { return featureIcons[id] || ''; },
