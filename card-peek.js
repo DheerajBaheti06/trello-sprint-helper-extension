@@ -6,6 +6,7 @@ var s4tCardPeek = (function () {
     var backdrop = null;
     var activeCard = null;
     var activeShortLink = null;
+    var shownHtml = null; // What the open popup shows, so the same data is not drawn twice
     var hoverTimer = null;
     var closeTimer = null;
     var mountTimer = null;
@@ -666,6 +667,7 @@ var s4tCardPeek = (function () {
 
         activeCard = card;
         activeShortLink = shortLink;
+        shownHtml = null;
         bindCardListeners(card);
 
         var bd = ensureBackdrop();
@@ -945,8 +947,10 @@ var s4tCardPeek = (function () {
     // A ring that fills up with the completed items; a tick once all are done.
     function progressIcon(done, total) {
         if (total > 0 && done === total) return TICK_ICON;
+        var percent = Math.round(done / total * 100);
         return '<svg viewBox="0 0 20 20" aria-hidden="true"><circle class="s4t-peek-track" cx="10" cy="10" r="7.75"/>' +
-            (done > 0 ? '<circle class="s4t-peek-arc" cx="10" cy="10" r="7.75" pathLength="100" stroke-dasharray="' + Math.round(done / total * 100) + ' 100" transform="rotate(-90 10 10)"/>' : '') + '</svg>';
+            (done > 0 ? '<circle class="s4t-peek-arc" cx="10" cy="10" r="7.75" pathLength="100" stroke-dasharray="' + percent + ' 100" transform="rotate(-90 10 10)"/>' +
+                '<circle class="s4t-peek-glint" cx="10" cy="10" r="7.75" pathLength="100" stroke-dasharray="0 100" style="--s4t-peek-done:' + percent + '" transform="rotate(-90 10 10)"/>' : '') + '</svg>';
     }
 
     function renderContent(card, data) {
@@ -992,7 +996,10 @@ var s4tCardPeek = (function () {
             }).join('');
         }
 
-        pop.innerHTML = headerHtml() + bodyHtml(descHtml, checklists.length, checklistsHtml, commentsHtml);
+        var html = headerHtml() + bodyHtml(descHtml, checklists.length, checklistsHtml, commentsHtml);
+        if (html === shownHtml) return; // Refreshed, but nothing changed: keep the scroll position and the running icons.
+        shownHtml = html;
+        pop.innerHTML = html;
 
         var row1 = pop.querySelector('.s4t-card-peek-row1');
         if (row1) {
@@ -1087,7 +1094,7 @@ var s4tCardPeek = (function () {
         closeTimer = setTimeout(closePeek, CLOSE_DELAY);
     }
 
-    var REGISTRATION_PAPER_ICON = '<i class="fi fi-tr-registration-paper" aria-hidden="true"><svg viewBox="0 0 512 512" width="14" height="14" fill="currentColor" stroke="currentColor" stroke-width="24" stroke-linejoin="round" stroke-linecap="round" fill-rule="evenodd" aria-hidden="true"><path d="M56 0 L227 0 L233 4 L235 9 L233 17 L228 21 L112 21 L123 38 L128 56 L128 454 L131 465 L137 475 L150 486 L168 491 L184 489 L196 483 L206 473 L210 466 L213 456 L215 431 L223 413 L239 396 L256 387 L269 384 L405 384 L405 329 L409 322 L419 320 L425 324 L427 329 L427 384 L456 384 L472 388 L489 398 L501 411 L508 424 L512 440 L512 456 L510 466 L503 482 L489 498 L472 508 L456 512 L163 512 L147 508 L137 503 L120 488 L112 475 L107 458 L107 128 L56 128 L40 124 L30 119 L11 101 L4 88 L0 72 L0 56 L2 46 L14 23 L32 8 L40 4 Z M362 0 L385 0 L409 4 L441 17 L464 33 L479 48 L495 71 L507 100 L512 127 L512 150 L506 181 L494 208 L481 227 L462 246 L440 261 L410 273 L389 277 L358 277 L337 273 L317 266 L291 251 L270 232 L252 207 L240 179 L235 154 L235 123 L239 102 L251 72 L266 50 L285 31 L302 19 L331 6 Z M62 21 L54 22 L40 28 L28 40 L24 48 L21 61 L22 74 L28 88 L40 100 L54 106 L106 107 L107 61 L106 54 L100 40 L86 27 L74 22 Z M368 21 L346 24 L323 32 L303 44 L283 63 L270 82 L261 103 L256 128 L256 149 L260 171 L272 199 L287 219 L300 231 L315 241 L341 252 L363 256 L383 256 L409 251 L430 242 L449 229 L464 214 L474 200 L484 179 L490 155 L491 133 L489 116 L482 93 L467 67 L451 50 L433 37 L414 28 L390 22 Z M436 106 L442 107 L447 112 L448 120 L446 124 L384 184 L370 191 L353 192 L340 188 L334 184 L311 160 L309 160 L299 148 L299 140 L303 135 L314 134 L347 167 L357 171 L365 170 L371 167 L425 113 Z M275 405 L264 407 L255 411 L242 423 L235 440 L234 460 L231 471 L219 491 L451 491 L464 488 L476 481 L484 472 L490 458 L490 438 L484 424 L472 412 L458 406 Z"/></svg></i>';
+    var REGISTRATION_PAPER_ICON = '<i class="fi fi-tr-registration-paper" aria-hidden="true"><svg viewBox="0 0 512 512" width="14" height="14" fill="currentColor" stroke="currentColor" stroke-width="24" stroke-linejoin="round" stroke-linecap="round" fill-rule="evenodd" aria-hidden="true"><path d="M56 0 L227 0 L233 4 L235 9 L233 17 L228 21 L112 21 L123 38 L128 56 L128 454 L131 465 L137 475 L150 486 L168 491 L184 489 L196 483 L206 473 L210 466 L213 456 L215 431 L223 413 L239 396 L256 387 L269 384 L405 384 L405 329 L409 322 L419 320 L425 324 L427 329 L427 384 L456 384 L472 388 L489 398 L501 411 L508 424 L512 440 L512 456 L510 466 L503 482 L489 498 L472 508 L456 512 L163 512 L147 508 L137 503 L120 488 L112 475 L107 458 L107 128 L56 128 L40 124 L30 119 L11 101 L4 88 L0 72 L0 56 L2 46 L14 23 L32 8 L40 4 Z M62 21 L54 22 L40 28 L28 40 L24 48 L21 61 L22 74 L28 88 L40 100 L54 106 L106 107 L107 61 L106 54 L100 40 L86 27 L74 22 Z M275 405 L264 407 L255 411 L242 423 L235 440 L234 460 L231 471 L219 491 L451 491 L464 488 L476 481 L484 472 L490 458 L490 438 L484 424 L472 412 L458 406 Z"/><path class="s4t-peek-badge" d="M362 0 L385 0 L409 4 L441 17 L464 33 L479 48 L495 71 L507 100 L512 127 L512 150 L506 181 L494 208 L481 227 L462 246 L440 261 L410 273 L389 277 L358 277 L337 273 L317 266 L291 251 L270 232 L252 207 L240 179 L235 154 L235 123 L239 102 L251 72 L266 50 L285 31 L302 19 L331 6 Z M368 21 L346 24 L323 32 L303 44 L283 63 L270 82 L261 103 L256 128 L256 149 L260 171 L272 199 L287 219 L300 231 L315 241 L341 252 L363 256 L383 256 L409 251 L430 242 L449 229 L464 214 L474 200 L484 179 L490 155 L491 133 L489 116 L482 93 L467 67 L451 50 L433 37 L414 28 L390 22 Z M436 106 L442 107 L447 112 L448 120 L446 124 L384 184 L370 191 L353 192 L340 188 L334 184 L311 160 L309 160 L299 148 L299 140 L303 135 L314 134 L347 167 L357 171 L365 170 L371 167 L425 113 Z"/></svg></i>';
 
     function createPeekButton(card) {
         var btn = document.createElement('button');

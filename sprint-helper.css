@@ -2341,9 +2341,8 @@ textarea[data-testid="card-name-input"],
     color: #0f766e;
 }
 .s4t-card-peek-brand i { display: inline-flex; }
-/* The icon pops in with the popup and tilts on hover. */
+/* The icon tilts on hover. */
 .s4t-card-peek-brand svg { width: 17px; height: 17px; transition: transform .45s cubic-bezier(0.34, 1.56, 0.64, 1); }
-.s4t-card-peek-popover:not(.s4t-active) .s4t-card-peek-brand svg { transform: scale(0.4) rotate(-25deg); }
 .s4t-card-peek-brand:hover svg { transform: scale(1.12) rotate(-10deg); }
 .s4t-card-peek-header-title {
     overflow: hidden;
@@ -2646,6 +2645,39 @@ textarea[data-testid="card-name-input"],
     line-height: 24px;
 }
 
+/* Icons move only while the mouse is on their row or on the header, never as the popup opens: the header
+   badge stamps its tick, ticks draw themselves and send out a soft ring, a light runs along a started checklist. */
+.s4t-card-peek-brand .s4t-peek-badge { transform-box: fill-box; transform-origin: center; }
+.s4t-card-peek-header:hover .s4t-peek-badge { animation: s4t-peek-stamp 1.6s ease-in-out infinite; }
+.s4t-peek-disc { transform-origin: 10px 10px; }
+.s4t-peek-item:hover .s4t-peek-disc { animation: s4t-peek-pop .36s cubic-bezier(0.34, 1.56, 0.64, 1); }
+.s4t-peek-item:hover .s4t-peek-disc + path { animation: s4t-peek-draw .3s ease-out .2s backwards; }
+.s4t-peek-item:hover .s4t-peek-arc { animation: s4t-peek-fill .7s cubic-bezier(0.16, 1, 0.3, 1); }
+.s4t-peek-status-icon .s4t-peek-glint { stroke: color-mix(in srgb, var(--s4t-pk-accent) 40%, #ffffff); stroke-width: 3; stroke-linecap: butt; opacity: 0; }
+.s4t-peek-item:hover .s4t-peek-glint { animation: s4t-peek-run 1.8s linear .6s infinite; }
+.s4t-peek-status-icon { position: relative; }
+.s4t-peek-status-icon svg { position: relative; }
+:is(.s4t-peek-done, .s4t-peek-present) .s4t-peek-status-icon::before {
+    content: "";
+    position: absolute;
+    inset: 1px;
+    border-radius: 50%;
+    background: var(--s4t-pk-accent);
+    opacity: 0;
+}
+:is(.s4t-peek-done, .s4t-peek-present):hover .s4t-peek-status-icon::before { animation: s4t-peek-live 1.8s ease-out .45s infinite; }
+@keyframes s4t-peek-stamp { 0%, 50%, 100% { transform: none; } 18% { transform: scale(1.16) rotate(-14deg); } 34% { transform: scale(0.94) rotate(4deg); } }
+@keyframes s4t-peek-pop { from { transform: scale(0.5); } }
+@keyframes s4t-peek-draw { from { stroke-dasharray: 14; stroke-dashoffset: 14; } to { stroke-dasharray: 14; stroke-dashoffset: 0; } }
+@keyframes s4t-peek-fill { from { stroke-dasharray: 0 100; } }
+@keyframes s4t-peek-run {
+    0% { stroke-dasharray: 0 100; stroke-dashoffset: 0; opacity: 1; }
+    12% { stroke-dasharray: calc(var(--s4t-peek-done) * 0.22) 100; stroke-dashoffset: 0; opacity: 1; }
+    60% { stroke-dasharray: calc(var(--s4t-peek-done) * 0.22) 100; stroke-dashoffset: calc(var(--s4t-peek-done) * -0.78); opacity: 1; }
+    72%, 100% { stroke-dasharray: 0 100; stroke-dashoffset: calc(var(--s4t-peek-done) * -1); opacity: 0; }
+}
+@keyframes s4t-peek-live { 0% { opacity: 0.5; transform: scale(1); } 55%, 100% { opacity: 0; transform: scale(1.65); } }
+
 /* Loading Shimmer Animation */
 .s4t-card-peek-loading-shimmer {
     flex-shrink: 0;
@@ -2671,6 +2703,8 @@ textarea[data-testid="card-name-input"],
         transition: none !important;
     }
     .s4t-card-peek-popover :is(.s4t-card-peek-brand, .s4t-card-peek-copy-btn) svg { transform: none !important; }
+    .s4t-card-peek-popover :is(.s4t-card-peek-brand, .s4t-peek-status-icon) :is(path, circle),
+    .s4t-peek-status-icon::before { animation: none !important; }
     .s4t-card-peek-loading-shimmer {
         animation: none !important;
     }
