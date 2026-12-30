@@ -207,6 +207,8 @@
         markerButton.onclick = function (event) { event.preventDefault(); event.stopPropagation(); setMarker(!markerEnabled); if(typeof s4tCardToast==='function')s4tCardToast(markerButton,markerEnabled?'Laser pointer on':'Laser pointer off'); document.dispatchEvent(new Event('s4t-dismiss-tooltip')); };
         slot.prepend(toggle, markerButton); updateLabel();
     }
+    // Closing Trello's Comments panel in Review mode would leave an empty card, so leave Review mode first.
+    document.addEventListener('click', function (event) { if (collapsed && event.target.closest('[data-testid="card-back-activity-button"]')) restore(); }, true);
     document.addEventListener('s4t-card-toolbar-mounted', mount);
     new MutationObserver(function (mutations) {
         var cardSelector = '[data-testid="card-back"],[data-testid="card-back-container"],.card-detail-window,.window,[role="dialog"],dialog';

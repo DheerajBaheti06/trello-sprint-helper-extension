@@ -350,6 +350,7 @@ document.addEventListener('s4t-card-success',function(event){s4tCardToast(event.
     new MutationObserver(function(records){
         var selector='[data-testid="card-back"],[data-testid="card-back-container"],.card-detail-window,.window,[role="dialog"],dialog';
         var own='[id^="s4t-"],.s4t-card-copy,.s4t-card-toast,.s4t-comment-copy-dock,.s4t-comment-search-slot,.s4t-comment-jumps';
+        if(/^\/b\//.test(window.location.pathname)&&!card)return; // No card on the board page.
         var cardPresent=!!document.querySelector(selector);
         var searchSlot=document.querySelector('.s4t-comment-search-slot');
         var needsMount=((searchSlot&&(!shareButton||!shareButton.isConnected))||(!titleButton||!titleButton.isConnected))&&cardPresent;

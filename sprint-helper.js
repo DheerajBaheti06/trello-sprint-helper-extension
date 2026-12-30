@@ -146,13 +146,15 @@ var recalcListAndTotal = s4tBoundedRefresh(function ($el) {
     })
 }, 500, false);
 
+// Finding the toolbar's place makes the browser lay out the page, so many changes in a row share one check.
+var refreshBoardTools = s4tBoundedRefresh(function () { updateBurndownLink(); }, 100);
+
 var recalcTotalsObserver = new CrossBrowser.MutationObserver(function (mutations) {
     try {
         // Determine if the mutation event included an ACTUAL change to the list rather than
         // a modification caused by this extension making an update to points, etc. (prevents
         // infinite recursion).
         var doFullRefresh = false;
-        var refreshJustTotals = false;
         $.each(mutations, function (index, mutation) {
             var $target = $(mutation.target);
             // Strictly ignore card modals/dialogs, preview popovers, and Sprint Helper UI
@@ -192,19 +194,19 @@ var recalcTotalsObserver = new CrossBrowser.MutationObserver(function (mutations
             )) {
                 if (hasExternalNodes) {
                     doFullRefresh = true;
+                    return false; // One such change is enough.
                 }
             }
         });
 
-        if (doFullRefresh) {
+        if (!updateBurndownLink.toolbar || !updateBurndownLink.toolbar[0].isConnected) {
+            updateBurndownLink();
+        } else if (doFullRefresh) {
             // New lists/cards are initialized by watchPointMounts; existing
             // lists observe their own changes. Do not refresh the whole board.
-            updateBurndownLink();
-        } else if (refreshJustTotals) {
-            calcListPoints();
-        } else if (!updateBurndownLink.toolbar || !updateBurndownLink.toolbar[0].isConnected) {
-            updateBurndownLink();
+            refreshBoardTools();
         }
+        if (/^\/b\//.test(window.location.pathname)) return; // The rest is for an open card.
         // Clean up any rogue pickers accidentally inserted into title container
         $('[data-testid="card-back-title-container"] > .picker, [data-testid="card-back-title-container"] > .picker-consumed').remove();
 
@@ -2792,9 +2794,24 @@ function s4tCardsNativeSelection(boardData, query, renderedShortLinks) {
         });
         if (moved) evaluateAttention = s4tCreateAttentionEvaluator(); // The old one remembers results for the old lists.
     }
+    // The last finished result is kept, so a reload or a refresh never shows the board unfiltered while new data loads.
+    var last = null;
+    function resultKey() { return JSON.stringify([selected, excluded, memberFilters, labelFilters, matchAll, required, requiredComments, largePoints]); }
+    function lastResult() { return last && last.key === resultKey() ? last : null; }
     function attentionResult() {
-        if (!data) return { index: {}, ids: [], count: 0 };
+        var old = lastResult();
+        if (!data) return { index: old ? old.index : {}, ids: [], count: 0 };
         var result = evaluateAttention(data, { required: required, requiredComments: requiredComments, largePoints: largePoints, selected: selected.filter(function (key) { return key !== 'missingComments' || data.s4tCommentsLoaded; }), excluded: excluded, members: memberFilters, labels: labelFilters, matchAll: matchAll });
+        if (selected.includes('missingComments') && !data.s4tCommentsLoaded) {
+            if (old) {
+                var known = Object.assign({}, result.index, old.index);
+                var kept = data.cards.filter(function (card) { return known[card.shortLink]; }).map(function (card) { return card.id; });
+                result = { index: known, ids: kept, count: kept.length };
+            }
+        } else if (active() && (!old || old.index !== result.index)) {
+            last = { key: resultKey(), index: result.index };
+            try { localStorage.setItem('s4t-attention-last-' + board, JSON.stringify(last)); } catch (_) { }
+        }
         if (!excluded.length) return result;
         // A new/moved card can be absent from the snapshot while its current list is known.
         // Apply list exclusions to that live position without changing the cached evaluator.
@@ -2907,6 +2924,8 @@ function s4tCardsNativeSelection(boardData, query, renderedShortLinks) {
         } catch (_) { /* Ignore malformed stored preferences. */ }
         try { required = localStorage.getItem(storageKey()) || ''; } catch (_) { required = ''; }
         try { requiredComments = localStorage.getItem('s4t-attention-comment-names-' + board) ?? 'Tech Design\nTest Cases\nBranch'; } catch (_) { requiredComments = 'Tech Design\nTest Cases\nBranch'; }
+        try { last = JSON.parse(localStorage.getItem('s4t-attention-last-' + board)); } catch (_) { last = null; }
+        if (!last || !last.index) last = null;
         close();
         document.querySelectorAll('.s4t-attention-hidden').forEach(function (el) {
             el.classList.remove('s4t-attention-hidden');
@@ -3211,8 +3230,8 @@ function s4tCardsNativeSelection(boardData, query, renderedShortLinks) {
         saveFilters();
         var nativeActive = (active() || panel) ? nativeFiltersActive() : false;
         nativeBlocked = active() && nativeActive;
-        var filterActive = !!(active() && !nativeBlocked && data);
-        if (filterActive) followMovedCards();
+        var filterActive = !!(active() && !nativeBlocked && (data || lastResult()));
+        if (filterActive && data) followMovedCards();
         var result = attentionResult(), index = result.index, count = result.count;
         var changed = false, hiddenNodes = new Set();
         (filterActive ? document.querySelectorAll(S4T_CARD_SEL) : []).forEach(function (el) {
@@ -3321,7 +3340,7 @@ function s4tCardsNativeSelection(boardData, query, renderedShortLinks) {
                 if (token !== commentRequest || data !== snapshot) return;
                 data = Object.assign({}, snapshot, { s4tCommentsLoaded: true });
             }, function () {
-                if (token === commentRequest) commentError = 'Could not load comments. Comment checking is paused; try Refresh.';
+                if (token === commentRequest) commentError = 'Could not load comments. ' + (lastResult() ? 'Previous results remain active; ' : 'Comment checking is paused; ') + 'try Refresh.';
             }).finally(function () {
                 if (token !== commentRequest) return;
                 commentLoading = false; apply();
@@ -3361,7 +3380,7 @@ function s4tCardsNativeSelection(boardData, query, renderedShortLinks) {
                 refreshed = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
             } else {
                 error = 'Could not load complete card/checklist data. ' +
-                    (data ? 'Previous results remain active. ' : 'No cards have been hidden. ') + 'Try Refresh.';
+                    (data || lastResult() ? 'Previous results remain active. ' : 'No cards have been hidden. ') + 'Try Refresh.';
             }
             renderLists(); renderPeopleAndLabels(); apply();
             if (data && selected.includes('missingComments')) loadComments();
@@ -3772,10 +3791,18 @@ function s4tCardsNativeSelection(boardData, query, renderedShortLinks) {
         }
         sync();
     }, 500);
+    var boardParts = S4T_CARD_SEL + ',' + S4T_LIST_SEL + ',[data-testid="list-wrapper"],.list-wrapper';
     new MutationObserver(function (mutations) {
-        if (active() && !nativeBlocked && data && currentBoard() === board) {
+        // A board opened from a card link gets its filters before its cards are painted.
+        var opened = window.location.pathname.match(/^\/b\/([A-Za-z0-9]+)/);
+        if (opened && opened[1] !== board) sync();
+        var filtering = active() && !nativeBlocked && (data || lastResult()), cardsChanged = false;
+        function holdsCards(node) { return node.nodeType === 1 && (node.matches(boardParts) || !!node.querySelector(boardParts)); }
+        if (filtering && currentBoard() === board) {
             var index = attentionResult().index, visibilityChanged = false;
             mutations.forEach(function (mutation) {
+                cardsChanged = cardsChanged || (mutation.type === 'attributes' ? mutation.target.matches(boardParts) :
+                    Array.from(mutation.addedNodes).concat(Array.from(mutation.removedNodes)).some(holdsCards));
                 var roots = mutation.type === 'attributes' ? [mutation.target] : Array.from(mutation.addedNodes);
                 roots.forEach(function (root) {
                     if (root.nodeType !== 1 || root.closest('#s4t-attention-panel, #s4t-cards-overlay, #s4t-modal-overlay')) return;
@@ -3793,7 +3820,7 @@ function s4tCardsNativeSelection(boardData, query, renderedShortLinks) {
                 });
             });
         }
-        if (active() && !nativeBlocked && data) s4tHideEmptyAttentionLists(hideEmptyLists);
+        if (filtering && (cardsChanged || visibilityChanged)) s4tHideEmptyAttentionLists(hideEmptyLists);
         if (visibilityChanged) calcListPoints();
         if (mutations.every(function (mutation) { return mutation.type === 'attributes'; })) return;
         if (mutations.every(function (mutation) {
@@ -5041,7 +5068,7 @@ var s4tOpenCardsList = (function () {
 /* Shared tooltips stay outside scroll containers and dismiss on pointer down. */
 (function () {
     if (typeof document === 'undefined') return;
-    var selector = '#s4t-preferences-launch, #s4t-eow-launch, #s4t-eow-dialog [data-tooltip], #s4t-members-modal [data-tooltip], .s4t-comment-navigator [data-tooltip], .s4t-comment-jumps [data-tooltip], .s4t-comment-layout-toggle[data-tooltip], .s4t-checklist-action, .s4t-card-copy[data-tooltip], .s4t-card-peek-copy-btn[data-tooltip], .s4t-peek-item-name[data-tooltip], #membersBurndownLink, #s4t-attention-controls [data-tooltip], #s4t-cards-launch, #s4t-attention-panel [data-tooltip], #s4t-cards-dialog [data-tooltip], #s4t-export-dialog [data-tooltip], #s4t-sheets-dialog [data-tooltip]';
+    var selector = '#s4t-preferences-launch, #s4t-eow-launch, #s4t-eow-dialog [data-tooltip], #s4t-members-modal [data-tooltip], .s4t-comment-navigator [data-tooltip], .s4t-comment-jumps [data-tooltip], .s4t-comment-layout-toggle[data-tooltip], .s4t-checklist-action, .s4t-checklist-expand, .s4t-card-copy[data-tooltip], .s4t-card-peek-copy-btn[data-tooltip], .s4t-peek-item-name[data-tooltip], #membersBurndownLink, #s4t-attention-controls [data-tooltip], #s4t-cards-launch, #s4t-attention-panel [data-tooltip], #s4t-cards-dialog [data-tooltip], #s4t-export-dialog [data-tooltip], #s4t-sheets-dialog [data-tooltip]';
     // In these popups the bubble sits above its control; elsewhere (navbar, card, Export Cards) below it.
     var above = '#s4t-members-modal, #s4t-attention-panel, #s4t-cards-dialog, #s4t-eow-dialog, #s4t-sheets-dialog, .s4t-card-peek-popover';
     var tip, owner, timer, leaveTimer, fadeTimer, pinned = false;
@@ -5210,24 +5237,70 @@ async function s4tCompleteChecklist(adapter) {
         return node.checked === true || node.getAttribute('aria-checked') === 'true' || node.getAttribute('data-state') === 'checked' ||
             !!node.closest('.checklist-item-state-complete');
     }
-    function positionAction(actions) {
-        var remove = actions._nativeDelete;
-        if (!remove || !remove.isConnected) return;
-        remove.classList.add('s4t-checklist-delete-anchor');
-        actions.style.left=(remove.offsetLeft+remove.offsetWidth+6)+'px';
-        actions.style.top=(remove.offsetTop+(remove.offsetHeight-20)/2)+'px';
-        var action=actions.querySelector('input');
-        var root=actions.closest(roots), items=root&&controls(root);
-        if(action&&items&&!action.disabled){
-            action.checked=items.length>0&&items.every(checked);
-            action.indeterminate=items.some(checked)&&!action.checked;
-        }
+    function donePercent(root) {
+        var progress = root.querySelector('[data-testid="checklist-progress-percentage"], [role="progressbar"], .checklist-progress-percentage');
+        return progress ? parseInt(progress.getAttribute('aria-valuenow') || progress.textContent, 10) || 0 : 0;
     }
+    // All sizes are read before anything is written, so the page is laid out once, not once per checklist.
+    function positionActions(all) {
+        all=all.filter(function(actions){return actions._nativeDelete&&actions._nativeDelete.isConnected;});
+        all.forEach(function(actions){actions._nativeDelete.classList.add('s4t-checklist-delete-anchor');});
+        var spots=all.map(function(actions){var remove=actions._nativeDelete;return [remove.offsetLeft+remove.offsetWidth+6,remove.offsetTop+(remove.offsetHeight-20)/2];});
+        all.forEach(function(actions,i){
+            actions.style.left=spots[i][0]+'px';actions.style.top=spots[i][1]+'px';
+            var action=actions.querySelector('input');
+            var root=actions.closest(roots), items=root&&controls(root);
+            if(!action||!items||action.disabled)return;
+            // "Hide checked items" takes the done ones off the page, so also ask Trello's own percentage.
+            var done=donePercent(root), left=items.some(function(node){return !checked(node);});
+            action.checked=!left&&(items.length>0||done===100);
+            action.indeterminate=!action.checked&&(done>0||items.some(checked));
+        });
+    }
+    // Wide view of one checklist. Trello's own checklist is only shown larger (see sprint-helper.css), never
+    // copied or moved, so ticking, editing, dragging and its menus stay Trello's. Its place in the card is kept.
+    var wide = null;
+    function makeExpand() {
+        var button = document.createElement('button');
+        button.type = 'button'; button.className = 's4t-checklist-expand';
+        button.innerHTML = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path/></svg>';
+        button.addEventListener('click', function (event) {
+            event.preventDefault(); event.stopPropagation();
+            var holder = button.closest('[data-testid="checklist-container"]'), open = holder !== wide;
+            closeWide();
+            if (!open) return;
+            holder.style.minHeight = 'calc(' + holder.offsetHeight + 'px + ' + getComputedStyle(holder.firstElementChild).marginBottom + ')'; holder.setAttribute('data-s4t-wide', ''); wide = holder;
+            drawExpand(button); positionActions([button.parentElement]);
+        });
+        return button;
+    }
+    function drawExpand(button) {
+        var open = !!wide && wide.contains(button), label = open ? 'Back to the card (Esc)' : 'Expand checklist';
+        button.setAttribute('aria-label', label); button.setAttribute('data-tooltip', label);
+        // Only the label and drawing change: new elements or aria-expanded make the browser restyle the whole card.
+        button.querySelector('path').setAttribute('d', open ? 'M4 9h5V4M9 9 3.5 3.5M20 9h-5V4M15 9l5.5-5.5M4 15h5v5M9 15l-5.5 5.5M20 15h-5v5M15 15l5.5 5.5' : 'M9 4H4v5M4 4l6 6M15 4h5v5M20 4l-6 6M9 20H4v-5M4 20l6-6M15 20h5v-5M20 20l-6-6');
+    }
+    function closeWide() {
+        if (!wide) return;
+        var holder = wide, button = holder.querySelector('.s4t-checklist-expand'); wide = null;
+        holder.removeAttribute('data-s4t-wide'); holder.style.minHeight = '';
+        document.dispatchEvent(new Event('s4t-dismiss-tooltip'));
+        if (button) { drawExpand(button); positionActions([button.parentElement]); }
+    }
+    // The dimmed area around the checklist belongs to its holder.
+    document.addEventListener('click', function (event) { if (wide && event.target === wide) { event.stopPropagation(); closeWide(); } }, true);
+    document.addEventListener('keydown', function (event) {
+        // While an item is edited or a Trello menu (outside the card) is open, Esc stays theirs.
+        if (event.key !== 'Escape' || !wide || !wide.isConnected || (event.target !== document.body && !wide.closest('[role="dialog"], body').contains(event.target)) ||
+            event.target.closest('textarea, [contenteditable="true"], input:not([type="checkbox"])')) return;
+        event.preventDefault(); event.stopImmediatePropagation(); closeWide();
+    }, true);
     function mount() {
-        document.querySelectorAll(roots).forEach(function (root) {
-            if (!root.getClientRects().length) return;
+        if (wide && !wide.isConnected) wide = null;
+        var found = new Set();
+        Array.from(document.querySelectorAll(roots)).filter(function (root) { return root.getClientRects().length; }).forEach(function (root) {
             var existing = root.querySelector('.s4t-checklist-actions');
-            if (existing) { positionAction(existing); return; }
+            if (existing) { found.add(existing); return; }
             var deletes = Array.from(root.querySelectorAll('button, a')).filter(function (node) {
                 return /^delete$/i.test(node.textContent.trim()) || node.matches('.js-delete-checklist, [data-testid="checklist-delete-button"]');
             });
@@ -5259,9 +5332,7 @@ async function s4tCompleteChecklist(adapter) {
                     if (!liveRoot() || window.location.pathname !== originalPath) throw new Error('Card closed. Stopped.');
                     var original = controls(root), keys = original.map(itemKey);
                     if (!original.length) {
-                        var progress = root.querySelector('[role="progressbar"], .checklist-progress-percentage');
-                        var value = progress && (progress.getAttribute('aria-valuenow') || progress.textContent);
-                        if (value && /100/.test(value)) return;
+                        if (donePercent(root) === 100) return;
                         throw new Error('No checklist item controls found.');
                     }
                     await s4tCompleteChecklist({
@@ -5294,7 +5365,7 @@ async function s4tCompleteChecklist(adapter) {
                     running.delete(runKey);
                     action.disabled = false;
                     var mountedAction = liveRoot() && root.querySelector('.s4t-checklist-action');
-                    if (mountedAction) { mountedAction.disabled = false; positionAction(mountedAction.parentElement); }
+                    if (mountedAction) { mountedAction.disabled = false; positionActions([mountedAction.parentElement]); }
                     document.dispatchEvent(new Event('s4t-checklist-updated'));
                 }
             });
@@ -5302,10 +5373,12 @@ async function s4tCompleteChecklist(adapter) {
             actions.className = 's4t-checklist-actions';
             remove.after(actions);
             actions.append(action);
+            if (root.closest('[data-testid="checklist-container"]')) { var expand = makeExpand(); actions.append(expand); drawExpand(expand); }
             actions._nativeDelete = remove;
             remove.parentElement.classList.add('s4t-checklist-native-actions');
-            positionAction(actions);
+            found.add(actions);
         });
+        positionActions(Array.from(found));
     }
     new MutationObserver(function (mutations) {
         if (mutations.every(function (m) { var t = m.target.nodeType === 1 ? m.target : m.target.parentElement; if (!t || !t.closest) return false; if (t.closest('.s4t-checklist-actions')) return true; if (t.closest(roots)) return false; return !!t.closest('[id^="s4t-"], [class*="s4t-"]'); })) return;
@@ -5329,10 +5402,9 @@ function s4tCommentSearchSpans(text, query) {
 
 (function () {
     if (typeof document === 'undefined') return;
-    var bar, slot, header, cardHeader, scope, jumps, input, counter, previous, next, timer, positionFrame, matches = [], active = -1, route = '', textIndex = [], indexDirty = true;
+    var bar, slot, header, cardHeader, scope, jumps, leftJumps, dots, stopFollowing = function () {}, input, counter, previous, next, timer, positionFrame, matches = [], active = -1, route = '', textIndex = [], indexDirty = true;
     function setText(node, text) { if (node.textContent !== text) node.textContent = text; }
     function removeBar() {
-        if (jumps) jumps.remove(); jumps=null;
         if (bar) bar.remove();
         if (slot) slot.remove();
         if (cardHeader) cardHeader.classList.remove('s4t-comments-heading-row');
@@ -5341,7 +5413,7 @@ function s4tCommentSearchSpans(text, query) {
     }
     function positionBar() {
         positionFrame = null;
-        positionCommentJumps();
+        positionJumps(jumps); positionJumps(leftJumps); positionDots();
         if (!bar || !slot || !slot.isConnected || !scope || !scope.isConnected) return;
         var rect = slot.getBoundingClientRect(), top = 8, bottom = window.innerHeight - 8;
         for (var ancestor = slot.parentElement; ancestor && ancestor !== document.body; ancestor = ancestor.parentElement) {
@@ -5384,6 +5456,11 @@ function s4tCommentSearchSpans(text, query) {
             bar.style.left = ''; bar.style.top = ''; bar.style.width = ''; slot.style.height = '';
         }
     }
+    // Trello slides the card for about 0.3 s when it opens or its Comments panel is switched,
+    // so everything placed over the card is placed once more after that.
+    var leftTimer, measured, settled, cardSize = typeof ResizeObserver === 'function' && new ResizeObserver(function () {
+        clearTimeout(settled); settled = setTimeout(function () { if (scope && scope.isConnected) window.dispatchEvent(new Event('resize')); }, 400);
+    });
     function schedulePosition() {
         if (bar && !positionFrame) positionFrame = setTimeout(positionBar, 16);
     }
@@ -5438,6 +5515,8 @@ function s4tCommentSearchSpans(text, query) {
     function update() {
         if (!bar || !bar.isConnected || !scope || !scope.isConnected) return;
         mountCommentJumps();
+        // Later and once, so an opening or closing card is not measured again and again.
+        clearTimeout(leftTimer); leftTimer = setTimeout(function () { if (scope && scope.isConnected) mountLeftJumps(); }, 200);
         var current = matches[active];
         if (indexDirty && input.value.trim()) buildTextIndex();
         var found = [];
@@ -5483,35 +5562,121 @@ function s4tCommentSearchSpans(text, query) {
     function mountCommentJumps() {
         if(!scope)return;
         var comments=Array.from(scope.querySelectorAll('.comment-container,.current-comment,.action-comment,[data-testid="comment-text"],[data-testid="card-back-comment"],[data-testid="action-comment"], [data-testid*="comment"] .ak-renderer-document'));
-        if(!comments.length){if(jumps)jumps.remove();return;}
-        var host=comments[0].parentElement;
+        var host=comments.length?comments[0].parentElement:null;
         while(host&&host!==scope&&!comments.every(function(node){return host.contains(node);}))host=host.parentElement;
-        if(!host||host===scope){if(jumps)jumps.remove();return;}
-        if(!jumps){
-            jumps=document.createElement('div');jumps.className='s4t-comment-jumps';jumps.setAttribute('role','group');jumps.setAttribute('aria-label','Scroll comments');
-            [false,true].forEach(function(bottom){
-                var jump=makeButton('',bottom?'Move to bottom of comments':'Move to top of comments',function(){jumpComments(bottom);});
-                jump.classList.add('s4t-comment-jump');jump.setAttribute('data-comment-jump',bottom?'bottom':'top');
-                jump.innerHTML='<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+(bottom?'<path d="M5 20h14M12 4v12m-5-5 5 5 5-5"/>':'<path d="M5 4h14M12 20V8m-5 5 5-5 5 5"/>')+'</svg>';
-                jumps.appendChild(jump);
+        jumps=mountJumps(jumps,'comments',host===scope?null:host,host);
+    }
+    // The same arrows, or a dot per section, for the left column. None while it scrolls together with the comments.
+    function mountLeftJumps() {
+        var style=typeof s4tPreferences==='undefined'?'arrows':s4tPreferences.leftNav();
+        var left=style&&scope.querySelector('main'),comments=jumps&&jumps.isConnected&&jumps._host,start=null;
+        if(left&&left.getClientRects().length){ // Review mode hides it.
+            start=[left].concat(Array.from(left.querySelectorAll('h2,h3,h4,[role="heading"]'))).find(function(node){return !comments||!scrollPane(node).contains(comments);});
+        }
+        var sections=start&&style==='dots'?cardSections(left):[];
+        var useDots=sections.length>1;
+        leftJumps=mountJumps(leftJumps,'card details',start&&!useDots?left:null,start);
+        mountDots(useDots?sections:[],start);
+    }
+    // The headings Trello already shows in the card; nothing is fetched. Headings typed
+    // inside a description are not in an hgroup, so they get no dot.
+    function cardSections(left) {
+        return Array.from(left.querySelectorAll('hgroup h2, hgroup h3')).map(function(heading){
+            return {name:heading.textContent.trim(),node:heading.closest('hgroup')}; // The heading itself can have no box.
+        }).filter(function(section){return section.name&&section.node.getClientRects().length;}).map(function(section,i){
+            if(!i)section.name='Title';
+            return section;
+        });
+    }
+    function mountDots(sections,start) {
+        if(!sections.length){if(dots)dots.remove();return;}
+        if(!dots){dots=document.createElement('div');dots.id='s4t-card-dots';dots.setAttribute('role','group');dots.setAttribute('aria-label','Card sections');}
+        var names=sections.map(function(section){return section.name;}).join('\n');
+        if(dots._names!==names){ // Keep the same buttons, so a hovered one does not flicker.
+            dots._names=names;dots.textContent='';
+            sections.forEach(function(section,i){
+                var dot=document.createElement('button');dot.type='button';dot.setAttribute('aria-label',section.name);
+                dot.addEventListener('click',function(event){event.preventDefault();event.stopPropagation();goToSection(i);});
+                dots.appendChild(dot);
             });
         }
-        jumps._commentHost=host;
-        if(jumps.parentElement!==scope)scope.appendChild(jumps);
-        positionCommentJumps();
+        dots._sections=sections;dots._start=start;
+        if(dots.parentElement!==scope)scope.appendChild(dots);
+        positionDots();
     }
-    function commentScrollPane() {
-        for(var node=jumps&&jumps._commentHost;node&&node!==document.body;node=node.parentElement){
+    function goToSection(i) {
+        var pane=scrollPane(dots._start),sticky=pane.querySelector('[data-testid="card-back-sticky-header"]');
+        dots._picked=i;
+        // Trello's small title row stays on top of the pane, so stop below it.
+        scrollPaneTo(pane,function(){
+            var node=dots&&dots._sections[i]&&dots._sections[i].node; // Trello can redraw a section on the way.
+            return i&&node?pane.scrollTop+node.getBoundingClientRect().top-pane.getBoundingClientRect().top-(sticky?sticky.offsetHeight:0)-12:0;
+        });
+        schedulePosition();
+    }
+    // One plain smooth scroll, as in the comments. Trello draws the rest of a long card only while it
+    // scrolls, so if the end moved meanwhile, go on from there; any scroll or key press by the user ends this.
+    function scrollPaneTo(pane,place) {
+        stopFollowing();
+        var tries=4,events=['wheel','touchstart','pointerdown','keydown'];
+        function top(){return Math.max(0,Math.min(place(),pane.scrollHeight-pane.clientHeight));}
+        function go(){pane.scrollTo({top:top(),behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'});}
+        function ended(){if(tries--&&pane.isConnected&&Math.abs(pane.scrollTop-top())>2)go();else stop();}
+        function stop(){pane.removeEventListener('scrollend',ended);events.forEach(function(name){document.removeEventListener(name,stop,true);});}
+        stopFollowing=stop;
+        pane.addEventListener('scrollend',ended);
+        events.forEach(function(name){document.addEventListener(name,stop,{capture:true,passive:true});});
+        go();
+    }
+    function positionDots() {
+        if(!dots||!dots.isConnected)return;
+        var pane=scrollPane(dots._start),box=pane.getBoundingClientRect(),top=Math.max(0,box.top),bottom=Math.min(innerHeight,box.bottom);
+        var hidden=pane.scrollHeight-pane.clientHeight<=2||bottom-top<72||box.width<50;
+        if(dots.hidden!==hidden)dots.hidden=hidden;
+        if(hidden)return;
+        // The section being read. At the very bottom a short last section cannot reach the top, so trust the click.
+        var atBottom=pane.scrollTop+pane.clientHeight>=pane.scrollHeight-2,current=0;
+        dots._sections.forEach(function(section,i){if(section.node.getBoundingClientRect().top<=box.top+110)current=i;});
+        if(atBottom)current=dots._picked>current?dots._picked:dots._sections.length-1;
+        else if(pane.scrollTop<=2)current=0;
+        Array.from(dots.children).forEach(function(dot,i){
+            if(i===current)dot.setAttribute('aria-current','true');else dot.removeAttribute('aria-current');
+        });
+        dots.style.maxHeight=(bottom-top-24)+'px';dots.style.left='0px';dots.style.top='0px';
+        var origin=dots.getBoundingClientRect();
+        dots.style.left=(box.left+1-origin.left)+'px';
+        dots.style.setProperty('--s4t-dot-room',(box.left-12)+'px');dots.dataset.names=box.left<130?'right':'left';
+        dots.style.top=((top+bottom-origin.height)/2-origin.top)+'px';
+    }
+    // `host` is the area the arrows belong to; its scroll pane is looked for upwards from `start`.
+    function mountJumps(node,name,host,start) {
+        if(!host){if(node)node.remove();return node;}
+        if(!node){
+            node=document.createElement('div');node.className='s4t-comment-jumps';node.setAttribute('role','group');node.setAttribute('aria-label','Scroll '+name);
+            [false,true].forEach(function(bottom){
+                var jump=makeButton('',(bottom?'Move to bottom of ':'Move to top of ')+name,function(){jumpTo(node,bottom);});
+                jump.classList.add('s4t-comment-jump');jump.setAttribute('data-comment-jump',bottom?'bottom':'top');
+                jump.innerHTML='<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+(bottom?'<path d="M5 20h14M12 4v12m-5-5 5 5 5-5"/>':'<path d="M5 4h14M12 20V8m-5 5 5-5 5 5"/>')+'</svg>';
+                node.appendChild(jump);
+            });
+        }
+        node._host=host;node._start=start;
+        if(node.parentElement!==scope)scope.appendChild(node);
+        positionJumps(node);
+        return node;
+    }
+    function scrollPane(start) {
+        for(var node=start;node&&node!==document.body;node=node.parentElement){
             if(/auto|scroll/.test(getComputedStyle(node).overflowY))return node;
         }
         return document.scrollingElement;
     }
-    function positionCommentJumps() {
-        if(!jumps||!jumps.isConnected||!jumps._commentHost)return;
-        var host=jumps._commentHost, pane=commentScrollPane(), box=host.getBoundingClientRect();
+    function positionJumps(jumps) {
+        if(!jumps||!jumps.isConnected)return;
+        var pane=scrollPane(jumps._start), box=jumps._host.getBoundingClientRect();
         var viewport=pane===document.scrollingElement?{top:0,bottom:innerHeight}:pane.getBoundingClientRect();
         var left=box.left,right=box.right,top=viewport.top,bottom=viewport.bottom;
-        // Intersect the comments with every clipping viewport, including its scroll pane.
+        // Intersect the area with every clipping viewport, including its scroll pane.
         for(var node=pane;node;node=node.parentElement){
             var css=getComputedStyle(node),rect=node.getBoundingClientRect();
             if(node===scope||/auto|scroll|hidden|clip/.test(css.overflowY)){
@@ -5530,15 +5695,15 @@ function s4tCommentSearchSpans(text, query) {
 
         jumps.style.left='0px';jumps.style.top='0px';
         var origin=jumps.getBoundingClientRect();
-        jumps.style.left=(right-27-origin.left)+'px';
+        jumps.style.left=(right-36-origin.left)+'px';
         jumps.style.top=(bottom-76-origin.top)+'px';
     }
-    function jumpComments(bottom) {
+    function jumpTo(jumps,bottom) {
         if (!scope || !scope.isConnected) return;
-        var scroller=commentScrollPane();
+        var scroller=scrollPane(jumps._start);
         if(!scroller)return;
-        var behavior=window.matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth';
-        scroller.scrollTo({top:bottom?Math.max(0,scroller.scrollHeight-scroller.clientHeight):0,behavior:behavior});
+        if(jumps===leftJumps)scrollPaneTo(scroller,function(){return bottom?scroller.scrollHeight:0;});
+        else scroller.scrollTo({top:bottom?Math.max(0,scroller.scrollHeight-scroller.clientHeight):0,behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'});
         schedulePosition();
     }
 
@@ -5583,7 +5748,8 @@ function s4tCommentSearchSpans(text, query) {
                     return !isAction && (node.textContent || '').trim().length > 0 && !node.matches('textarea, input');
                 };
                 var boardBadge = Array.from(toolbar.querySelectorAll('a, button, [role="button"]')).find(isBoardBadge);
-                if (boardBadge) boardBadge.classList.add('s4t-card-header-board-badge');
+                // Setting a class again reports a change again, which would run this forever on cards without a Cover button.
+                if (boardBadge && !boardBadge.classList.contains('s4t-card-header-board-badge')) boardBadge.classList.add('s4t-card-header-board-badge');
                 var buttons = Array.from(toolbar.querySelectorAll('button, [role="button"]')).filter(function(node){
                     return !node.closest('.s4t-comment-search-slot') && node !== boardBadge && (!boardBadge || !boardBadge.contains(node));
                 });
@@ -5603,17 +5769,21 @@ function s4tCommentSearchSpans(text, query) {
         var path = window.location.pathname;
         if (route !== path) { removeBar(); clearHighlights(); matches = []; active = -1; route = path; }
         var title = Array.from(document.querySelectorAll('h2, h3, h4, [role="heading"], [data-testid="card-back-activity-section-title"]')).find(function (node) {
-            return node.getClientRects().length && !node.closest('#s4t-cards-overlay, #s4t-attention-panel') &&
-                /^(?:comments?\s*(?:&|and)\s*activity|activity)$/i.test(node.textContent.trim());
+            return /^(?:comments?\s*(?:&|and)\s*activity|activity)$/i.test(node.textContent.trim()) &&
+                !node.closest('#s4t-cards-overlay, #s4t-attention-panel') && node.getClientRects().length;
         });
         var cardSelector = '[data-testid="card-back"], [data-testid="card-back-container"], .card-detail-window, .window, [role="dialog"], dialog';
         var nextScope = title && title.closest(cardSelector);
-        if (!nextScope) nextScope = Array.from(document.querySelectorAll(cardSelector)).find(function (node) {
+        var noCard = /^\/b\//.test(path) && !(scope && scope.isConnected); // On the board page any dialog is something else.
+        if (noCard) nextScope = null;
+        else if (!nextScope) nextScope = Array.from(document.querySelectorAll(cardSelector)).find(function (node) {
             return !node.closest('[id^="s4t-"], .s4t-chart-overlay') && // Our own popups are not cards.
                 (node.matches(cardSelector) || !!node.querySelector('[data-testid="card-back-title"], [data-testid="card-back-header"], .card-detail-title'));
         });
-        if (!nextScope) { removeBar(); clearHighlights(); matches = []; active = -1; scope = null; return; }
+        // Arrows and dots live in the card and go with it; taking them out of a closing card would restyle all of it.
+        if (!nextScope) { [jumps,leftJumps,dots].forEach(function(node){if(node)node.remove();}); jumps=leftJumps=dots=null; removeBar(); clearHighlights(); matches = []; active = -1; scope = null; return; }
         scope = nextScope;
+        if (cardSize && measured !== scope) { measured = scope; cardSize.disconnect(); cardSize.observe(scope); }
         var placement = searchPlacement(nextScope);
         if (!placement) {
             removeBar(); clearHighlights(); matches = []; active = -1;
@@ -5641,11 +5811,13 @@ function s4tCommentSearchSpans(text, query) {
     new MutationObserver(function (mutations) {
         var cardSelector='[data-testid="card-back"],[data-testid="card-back-container"],.card-detail-window,.window,[role="dialog"],dialog';
         var own='[id^="s4t-"],.s4t-card-copy,.s4t-card-toast,.s4t-comment-copy-dock,.s4t-comment-navigator,.s4t-comment-search-slot,.s4t-comment-jumps';
+        // A board address without a card: only a card that just closed is left to clean up.
+        if(/^\/b\//.test(window.location.pathname)&&!scope)return;
         var cardPresent=!!document.querySelector(cardSelector);
         var needsMount=(!bar||!bar.isConnected||!slot||!slot.isConnected)&&cardPresent;
         var relevant=(scope&&!scope.isConnected)||needsMount||mutations.some(function(m){
             var node=m.target.nodeType===1?m.target:m.target.parentElement;
-            if(node&&node.closest(own))return false;
+            if(node&&node.closest(own+',[data-testid="checklist-container"]'))return false; // The toolbar does not depend on what is inside a checklist.
             var nodes=Array.from(m.addedNodes||[]).concat(Array.from(m.removedNodes||[]));
             if(nodes.length&&nodes.every(function(child){return child.nodeType===1&&child.matches(own);}))return false;
             if(node&&(node.closest(cardSelector)||(scope&&(scope.contains(node)||node.contains(scope)))))return true;
@@ -5669,6 +5841,7 @@ function s4tCommentSearchSpans(text, query) {
     document.addEventListener('scroll', schedulePosition, true);
     window.addEventListener('resize', schedulePosition);
     window.addEventListener('popstate', onUrlChange);
+    document.addEventListener('s4t-preferences-changed', update);
     try {
         if (typeof history !== 'undefined') {
             var origPush = history.pushState;

@@ -898,6 +898,8 @@ textarea[data-testid="card-name-input"],
     --s4t-pref-accent-soft: rgba(15, 118, 110, 0.10);
     --s4t-pref-tip-bg: #172b4d;
     --s4t-pref-tip-text: #ffffff;
+    --s4t-pref-tip-accent: #5eead4;
+    --s4t-pref-tip-line: rgba(255, 255, 255, 0.24);
     --s4t-pref-accent-border: rgba(15, 118, 110, 0.24);
     --s4t-pref-sheets: #0b8043;
     --s4t-pref-sheets-soft: rgba(15, 157, 88, 0.08);
@@ -948,6 +950,8 @@ textarea[data-testid="card-name-input"],
     --s4t-pref-accent-soft: rgba(20, 184, 166, 0.14);
     --s4t-pref-tip-bg: #e6edf3;
     --s4t-pref-tip-text: #000000;
+    --s4t-pref-tip-accent: #0f766e;
+    --s4t-pref-tip-line: rgba(9, 30, 66, 0.2);
     --s4t-pref-accent-border: rgba(20, 184, 166, 0.30);
     --s4t-pref-sheets-soft: rgba(16, 163, 92, 0.16);
     --s4t-pref-sheets-border: rgba(75, 206, 151, 0.30);
@@ -975,7 +979,7 @@ textarea[data-testid="card-name-input"],
     flex-direction: column;
     box-sizing: border-box;
     width: min(980px, 100%);
-    height: min(798px, 92vh);
+    height: min(830px, 92vh);
     overflow: hidden;
     border-radius: 20px;
     background: var(--s4t-pref-canvas);
@@ -1276,6 +1280,35 @@ textarea[data-testid="card-name-input"],
     font-weight: 600;
     line-height: 1.3;
 }
+/* Quick navigation takes the whole row: icon | name | Arrows ⇄ Dots | switch */
+#s4t-preferences-dialog label.s4t-preference-label:has(> .s4t-pref-swap) {
+    grid-column: 1 / -1;
+    grid-template-columns: var(--s4t-pref-icon-size) minmax(0, 1fr) auto auto;
+    grid-template-areas: "icon title swap switch";
+}
+#s4t-preferences-dialog .s4t-pref-swap {
+    grid-area: swap;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    height: 32px;
+    min-height: 0;
+    margin: 0 4px 0 0;
+    padding: 3px;
+    border: 1px solid var(--s4t-pref-border);
+    border-radius: 9px;
+    background: var(--s4t-pref-input-bg);
+    box-shadow: none;
+    color: var(--s4t-pref-muted);
+    font: 600 13.5px/24px var(--s4t-font-family, system-ui, sans-serif);
+    cursor: pointer;
+    transition: border-color 0.18s ease, opacity 0.18s ease;
+}
+#s4t-preferences-dialog .s4t-pref-swap:enabled:hover { border-color: var(--s4t-pref-accent); }
+#s4t-preferences-dialog .s4t-pref-swap:enabled:hover svg { color: var(--s4t-pref-accent); }
+#s4t-preferences-dialog .s4t-pref-swap:disabled { opacity: 0.55; cursor: default; }
+#s4t-preferences-dialog .s4t-pref-swap span { padding: 0 9px; border-radius: 6px; transition: background-color 0.18s ease, color 0.18s ease; }
+#s4t-preferences-dialog .s4t-pref-swap:enabled .is-active { background: var(--s4t-pref-accent-soft); color: var(--s4t-pref-accent); }
 /* Descriptions: read by screen readers and the filter, shown in the tooltip */
 #s4t-preferences-dialog :is(label.s4t-preference-label, .s4t-pref-font-meta) small,
 #s4t-preferences-dialog .s4t-preferences-sheets-status:not([style*="none"]) + small {
@@ -1343,6 +1376,11 @@ textarea[data-testid="card-name-input"],
     background: inherit;
     transform: translateX(-50%) rotate(45deg);
 }
+/* A setting with more than one part: a row for each, with a divider, like the (i) help of the popups */
+#s4t-preferences-overlay .s4t-pref-tip.has-rows { max-width: min(300px, calc(100vw - 16px)); padding: 3px 16px; text-align: left; font-weight: 500; }
+#s4t-preferences-overlay .s4t-pref-tip.has-rows > span { display: block; padding: 8px 0; }
+#s4t-preferences-overlay .s4t-pref-tip.has-rows > span + span { border-top: 1px solid var(--s4t-pref-tip-line); }
+#s4t-preferences-overlay .s4t-pref-tip strong { display: block; color: var(--s4t-pref-tip-accent); font-weight: 700; }
 #s4t-preferences-overlay .s4t-pref-tip.is-below { transform-origin: var(--s4t-pref-tip-arrow, 50%) 0; }
 #s4t-preferences-overlay .s4t-pref-tip.is-below::after { top: -4px; bottom: auto; border-radius: 3px 0 0 0; }
 
@@ -1697,6 +1735,7 @@ textarea[data-testid="card-name-input"],
 #s4t-preferences-dialog input[data-feature-preference="reviewMode"] ~ span { --s4t-pref-motion: s4t-pref-slide; }
 #s4t-preferences-dialog input[data-feature-preference="laserPointer"] ~ span { --s4t-pref-motion: s4t-pref-draw; }
 #s4t-preferences-dialog input[data-feature-preference="commentScroll"] ~ span { --s4t-pref-motion: s4t-pref-scroll; }
+#s4t-preferences-dialog input[data-feature-preference="leftNav"] ~ span { --s4t-pref-motion: s4t-pref-scroll; }
 /* These three move a part of the icon instead of the whole */
 #s4t-preferences-dialog input:is([data-feature-preference="attention"], [data-feature-preference="charts"], [data-feature-preference="cardCopy"]) ~ span { --s4t-pref-motion: none; }
 #s4t-preferences-dialog label:hover input[data-feature-preference="attention"] ~ span circle { animation: s4t-pref-knob-right 0.75s ease-in-out; }
@@ -1982,7 +2021,8 @@ textarea[data-testid="card-name-input"],
 
 /* Reserve room for the floating checkbox without moving Trello's Delete node. */
 .s4t-checklist-delete-anchor { margin-right:32px!important; }
-.s4t-checklist-actions { position:absolute; width:20px; height:20px; margin:0; transform:none; justify-content:center; }
+.s4t-checklist-delete-anchor:has(+ .s4t-checklist-actions > .s4t-checklist-expand) { margin-right:66px!important; }
+.s4t-checklist-actions { position:absolute; flex-direction:row; gap:8px; height:20px; min-width:20px; margin:0; transform:none; justify-content:center; }
 .s4t-card-copy[hidden] { display:none!important; }
 
 .s4t-card-copy-comment { position:fixed; z-index:100; width:28px; height:28px; padding:5px; border:1px solid var(--ds-border,#b3b9c4); border-radius:8px; box-shadow:0 2px 6px #0003; background:var(--ds-surface-overlay,#fff); color:var(--ds-text,#172b4d); opacity:.85; transition:opacity .15s,background .15s,box-shadow .15s,transform .15s; }
@@ -1992,11 +2032,11 @@ textarea[data-testid="card-name-input"],
 @media(prefers-reduced-motion:reduce) { .s4t-card-copy-comment { transition:none; animation:none; } }
 
 /* Main theme for the small tools in a card, the short messages and the confirm box. */
-:is(.s4t-card-copy, .s4t-comment-layout-toggle, .s4t-comment-jumps, .s4t-comment-navigator, .s4t-checklist-action, .s4t-card-toast, .s4t-metric-toast, #s4t-attention-notice, #s4t-confirm) {
+:is(.s4t-card-copy, .s4t-comment-layout-toggle, .s4t-comment-jumps, #s4t-card-dots, .s4t-comment-navigator, .s4t-checklist-action, .s4t-checklist-expand, .s4t-card-toast, .s4t-metric-toast, #s4t-attention-notice, #s4t-confirm) {
     --s4t-ui-accent:#0f766e; --s4t-ui-on-accent:#fff; --s4t-ui-accent-soft:rgba(15,118,110,.1); --s4t-ui-box:#7a869a;
     --s4t-ui-text:#172b4d; --s4t-ui-muted:#44546f; --s4t-ui-danger:#c9372c; --s4t-ui-tip-bg:#172b4d; --s4t-ui-tip-text:#fff;
 }
-:is([data-color-mode="dark"], [data-theme="dark"], .theme-dark, .dark-theme) :is(.s4t-card-copy, .s4t-comment-layout-toggle, .s4t-comment-jumps, .s4t-comment-navigator, .s4t-checklist-action, .s4t-card-toast, .s4t-metric-toast, #s4t-attention-notice, #s4t-confirm) {
+:is([data-color-mode="dark"], [data-theme="dark"], .theme-dark, .dark-theme) :is(.s4t-card-copy, .s4t-comment-layout-toggle, .s4t-comment-jumps, #s4t-card-dots, .s4t-comment-navigator, .s4t-checklist-action, .s4t-checklist-expand, .s4t-card-toast, .s4t-metric-toast, #s4t-attention-notice, #s4t-confirm) {
     --s4t-ui-accent:#14b8a6; --s4t-ui-on-accent:#101214; --s4t-ui-accent-soft:rgba(20,184,166,.14); --s4t-ui-box:#8696a7;
     --s4t-ui-text:#e6edf3; --s4t-ui-muted:#c3ced9; --s4t-ui-danger:#f87171; --s4t-ui-tip-bg:#e6edf3; --s4t-ui-tip-text:#101214;
 }
@@ -2060,6 +2100,25 @@ textarea[data-testid="card-name-input"],
 /* Some items done: a dash. */
 .s4t-checklist-actions > input.s4t-checklist-action:indeterminate::before { mask:linear-gradient(#000,#000) center / 8px 2px no-repeat; }
 .s4t-checklist-actions > input.s4t-checklist-action:disabled { opacity:.6; cursor:wait; }
+/* Expand, beside Check All */
+.s4t-checklist-actions > button.s4t-checklist-expand {
+    box-sizing:border-box; display:inline-flex; align-items:center; justify-content:center; flex:0 0 28px; width:28px; min-width:28px; height:28px; min-height:28px; padding:0;
+    border:1px solid transparent; border-radius:8px; background:transparent; box-shadow:none; color:var(--s4t-ui-muted); cursor:pointer; transition:color .16s ease,background-color .16s ease,border-color .16s ease;
+}
+.s4t-checklist-actions > button.s4t-checklist-expand:hover { border-color:var(--s4t-ui-accent); background:var(--s4t-ui-accent-soft); color:var(--s4t-ui-accent); }
+.s4t-checklist-actions > button.s4t-checklist-expand:focus-visible { outline:2px solid var(--s4t-ui-accent); outline-offset:2px; }
+.s4t-checklist-expand svg { transition:transform .2s ease; }
+.s4t-checklist-expand:hover svg { transform:scale(1.12); }
+/* The checklist in wide view. ::before is the dimmed area around it; a click there closes it. */
+[data-s4t-wide]::before { content:""; position:fixed; inset:0; z-index:200; background:rgba(9,30,66,.55); }
+:is([data-color-mode="dark"], [data-theme="dark"], .theme-dark, .dark-theme) [data-s4t-wide]::before { background:rgba(0,0,0,.66); }
+[data-s4t-wide] > [data-testid="checklist-section"] {
+    position:fixed; inset:0; z-index:201; box-sizing:border-box; align-content:start; margin:auto; width:min(1100px, calc(100vw - 32px)); height:fit-content; max-height:calc(100vh - 64px);
+    padding:20px 28px 24px; overflow:hidden auto; overscroll-behavior:contain; border-radius:16px; background:var(--ds-surface-overlay,#fff); box-shadow:0 24px 60px rgba(0,0,0,.4);
+}
+[data-s4t-wide] hgroup { max-width:none!important; }
+/* Its heading row stays in view on long lists; the shadows cover the items passing around it. */
+[data-s4t-wide] > [data-testid="checklist-section"] > :is(hgroup, :first-child) { position:sticky; top:0; z-index:3; background:var(--ds-surface-overlay,#fff); box-shadow:0 0 0 8px var(--ds-surface-overlay,#fff),0 -12px 0 8px var(--ds-surface-overlay,#fff); }
 /* Short messages: a dark pill in light mode, a light one in dark mode. */
 .s4t-card-toast, .s4t-metric-toast, #s4t-attention-notice {
     box-sizing:border-box; padding:9px 18px; border:0; border-radius:20px;
@@ -2079,11 +2138,29 @@ textarea[data-testid="card-name-input"],
     box-shadow: 0 6px 20px rgba(0, 0, 0, 0.25) !important;
     pointer-events: none;
 }
+
+/* Search and Review mode are only for comments, so they go while Trello's Comments panel is closed. */
+:is([role="dialog"], [data-testid^="card-back"]):has([data-testid="card-back-activity-button"][aria-checked="false"]) :is(.s4t-comment-navigator, .s4t-comment-layout-toggle:not(.s4t-review-marker)) { display:none!important; }
+
+/* One dot per card section, in the empty strip left of the section icons. */
+#s4t-card-dots { position:fixed; z-index:100; display:flex; flex-direction:column; width:18px; pointer-events:none; }
+#s4t-card-dots[hidden] { display:none!important; }
+#s4t-card-dots button { position:relative; flex:0 1 20px; min-height:0; height:20px; width:18px; margin:0; padding:0; border:0; background:transparent; box-shadow:none; cursor:pointer; pointer-events:auto; }
+#s4t-card-dots button::before { content:""; position:absolute; left:50%; top:50%; width:8px; height:8px; margin:-4px 0 0 -4px; border-radius:4px; background:var(--s4t-ui-box); transition:transform .16s ease,background-color .16s ease; }
+#s4t-card-dots button:hover::before { background:var(--s4t-ui-accent); transform:scale(1.4); }
+#s4t-card-dots button[aria-current]::before { height:16px; margin-top:-8px; background:var(--s4t-ui-accent); }
+#s4t-card-dots button[aria-current]:hover::before { transform:scale(1.15); }
+#s4t-card-dots button:focus-visible { outline:2px solid var(--s4t-ui-accent); outline-offset:-2px; border-radius:6px; }
+/* The name opens to the left of the dot, outside the card, so it covers no content. */
+#s4t-card-dots button::after { content:attr(aria-label); position:absolute; right:24px; top:50%; box-sizing:border-box; width:max-content; max-width:min(280px,var(--s4t-dot-room,280px)); padding:6px 11px; border-radius:8px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; background:var(--s4t-ui-tip-bg); color:var(--s4t-ui-tip-text); box-shadow:0 6px 20px rgba(0,0,0,.25); font:600 14px/20px var(--s4t-font-family, system-ui, sans-serif); text-align:left; opacity:0; visibility:hidden; transform:translate(4px,-50%); transition:opacity .14s ease,transform .14s ease; pointer-events:none; }
+#s4t-card-dots[data-names="right"] button::after { right:auto; left:24px; max-width:280px; } /* No room outside the card. */
+#s4t-card-dots button:is(:hover,:focus-visible)::after { opacity:1; visibility:visible; transform:translate(0,-50%); }
 @keyframes s4t-card-toast-in { from { opacity:0; } to { opacity:1; } }
 @media(prefers-reduced-motion:reduce) {
     .s4t-card-copy.s4t-card-copy,.s4t-comment-layout-toggle.s4t-comment-layout-toggle,.s4t-comment-jumps button,
     .s4t-comment-navigator,.s4t-comment-navigator button,.s4t-checklist-action,.s4t-checklist-action::before,.s4t-card-toast { animation:none!important; transition:none!important; }
     :is(.s4t-card-copy,.s4t-comment-layout-toggle,.s4t-comment-jumps) svg { transform:none!important; transition:none!important; }
+    #s4t-card-dots button::before,#s4t-card-dots button::after { transition:none; }
 }
 
 /* Confirm box: asks before a draft is replaced, Attention is cleared or a CSV loses its dropdowns. */

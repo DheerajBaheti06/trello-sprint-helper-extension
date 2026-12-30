@@ -798,3 +798,33 @@ test('Members Burndown classifies cards into pending (before doing), doing, and 
     assert.equal(summary.cardsRaw, '2 | 2 | 2 || 6');
 });
 
+
+test('the last Attention result stays in use while new data or comments load', () => {
+    const start = main.indexOf('    var last = null;');
+    const code = main.slice(start, main.indexOf('    var request = 0, loading', start));
+    const store = {};
+    const make = () => {
+        const box = {
+            document: { querySelectorAll: () => [] }, localStorage: { setItem: (key, value) => { store[key] = value; } }, board: 'b1',
+            data: null, selected: ['missingComments'], excluded: [], memberFilters: [], labelFilters: [], matchAll: false,
+            required: '', requiredComments: '', largePoints: '', active: () => true,
+            evaluateAttention: (data, options) => { const index = {}; data.cards.forEach(card => { index[card.shortLink] = !options.selected.length || card.match; }); return { index, ids: [], count: 0 }; }
+        };
+        vm.createContext(box); vm.runInContext(code, box); return box;
+    };
+    const first = make();
+    first.data = { s4tCommentsLoaded: true, cards: [{ id: '1', shortLink: 'a', match: true }, { id: '2', shortLink: 'b', match: false }] };
+    first.attentionResult();
+    const saved = JSON.parse(store['s4t-attention-last-b1']);
+    assert.deepEqual(saved.index, { a: true, b: false });
+    // A reload: nothing is loaded yet.
+    const second = make(); second.last = saved;
+    assert.deepEqual({ ...second.attentionResult().index }, { a: true, b: false });
+    // Cards came, comments did not; a new card is shown until it is checked.
+    second.data = { cards: [...first.data.cards, { id: '3', shortLink: 'c', match: false }] };
+    assert.deepEqual({ ...second.attentionResult().index }, { a: true, b: false, c: true });
+    assert.equal(second.attentionResult().count, 2);
+    // Other filters never use this result.
+    second.selected = ['scope']; second.data = null;
+    assert.deepEqual({ ...second.attentionResult().index }, {});
+});
