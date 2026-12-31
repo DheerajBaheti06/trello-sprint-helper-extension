@@ -699,7 +699,8 @@ function s4tLoadMembers(force) {
             if (!result || !result.team) { readAllCardsSynchronously(); result = collectMembersBurndownData(); }
             updateModalContent(result);
         } catch (_) {
-            // Keep the last rendered totals if fresh data cannot be processed.
+            // Keep the last rendered totals if fresh data cannot be processed. On opening there are none, so read the page.
+            if (!$(modal).data('members').length) updateModalContent(collectMembersBurndownData());
         } finally {
             surfaces.forEach(function (element) { s4tSetSkeleton(element, false); });
             if (memberList) memberList.scrollTo({ top: memberScroll, behavior: 'instant' });
@@ -717,8 +718,9 @@ function s4tLoadMembers(force) {
 var s4tBurndownCurrentMember = null;
 function showMembersBurndown() {
     s4tBurndownCurrentMember = null;
-    readAllCardsSynchronously();
-    renderMembersBurndownModal(collectMembersBurndownData());
+    // Opens empty behind the skeleton; s4tLoadMembers fills it, and reads the page's cards only if Trello's request fails.
+    var boardName = $('.board-name span.text, [data-testid="board-name-display"]').text().trim() || 'Active Board';
+    renderMembersBurndownModal({ team: {}, members: [], boardName: boardName });
     s4tLoadMembers(false);
     var modal = document.getElementById('s4t-members-modal');
     $.ajax({url:'/1/members/me', data:{fields:'id,username'}, dataType:'json', timeout:10000, xhrFields:{withCredentials:true}})
