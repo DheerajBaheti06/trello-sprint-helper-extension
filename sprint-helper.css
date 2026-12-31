@@ -657,7 +657,7 @@ h3.s4t-comment-heading-current { outline: 2px solid var(--ds-border-warning, #e2
 }
 
 [data-testid="card-back-header-actions"]:has(.s4t-card-header-board-badge, > :is(a[href*="/b/"], a[href*="/boards/"], [data-testid*="board"], [data-testid*="list"])),
-header:has(.s4t-card-header-board-badge) {
+header:has(> .s4t-card-header-board-badge) {
     display: flex !important;
     align-items: center !important;
     width: 100% !important;

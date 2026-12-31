@@ -5715,7 +5715,8 @@ function s4tCommentSearchSpans(text, query) {
     }
     function searchPlacement(card) {
         var toolbarSelector = '[role="toolbar"], header, [data-testid="card-back-header"], [data-testid="card-back-header-actions"]';
-        var covers = Array.from(card.querySelectorAll('button, a, [role="button"]')).filter(function (node) {
+        // The cover picture itself is a role="button" too, but it is not the Cover action.
+        var covers = Array.from(card.querySelectorAll('button, a, [role="button"]:not([data-testid="card-cover"])')).filter(function (node) {
             if (node.closest('.s4t-comment-search-slot')) return false;
             return /(?:^|-)cover(?:-image)?(?:-button)?$/.test(node.getAttribute('data-testid') || '') ||
                 [node.getAttribute('aria-label'), node.getAttribute('title'), node.textContent].some(function (text) {
@@ -5750,7 +5751,7 @@ function s4tCommentSearchSpans(text, query) {
                 var boardBadge = Array.from(toolbar.querySelectorAll('a, button, [role="button"]')).find(isBoardBadge);
                 // Setting a class again reports a change again, which would run this forever on cards without a Cover button.
                 if (boardBadge && !boardBadge.classList.contains('s4t-card-header-board-badge')) boardBadge.classList.add('s4t-card-header-board-badge');
-                var buttons = Array.from(toolbar.querySelectorAll('button, [role="button"]')).filter(function(node){
+                var buttons = Array.from(toolbar.querySelectorAll('button, [role="button"]:not([data-testid="card-cover"])')).filter(function(node){
                     return !node.closest('.s4t-comment-search-slot') && node !== boardBadge && (!boardBadge || !boardBadge.contains(node));
                 });
                 cover = buttons[0] || boardBadge;
