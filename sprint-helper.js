@@ -123,13 +123,15 @@ $(function () {
     $('.js-share').on('mouseup', function () {
         setTimeout(checkExport, 500);
     });
+    var exportChecks = [];
     $(document).off('click.s4tExportShare mouseup.s4tExportShare').on('click.s4tExportShare mouseup.s4tExportShare', function (e) {
         var el = e.target;
         if (!el) return;
-        if (el.closest && el.closest('[data-testid*="menu"], [data-testid*="export"], [data-testid*="share"], [data-testid*="popover"], .board-header-btn-show-menu, .js-share, button, a')) {
-            setTimeout(checkExport, 50);
-            setTimeout(checkExport, 250);
-            setTimeout(checkExport, 700);
+        // Only the board's 3 dots button and clicks inside the menu it opens can show Trello's export options.
+        if (el.closest && el.closest('button[aria-label="Show menu"], [data-testid^="board-menu"], .board-header-btn-show-menu, .js-share, .pop-over, .board-menu')) {
+            // One press sends both mouseup and click: the later one replaces the earlier one's checks.
+            exportChecks.forEach(clearTimeout);
+            exportChecks = [50, 250, 700].map(function (delay) { return setTimeout(checkExport, delay); });
         }
     });
 
@@ -2125,6 +2127,7 @@ function checkExport() {
         $excel_btn = null;
         return;
     }
+    if (!document.querySelector('[data-testid^="board-menu"], .pop-over, .board-menu')) return; // The menu is not open yet, or already closed.
     if ($excel_btn && $excel_btn.filter(':visible').length) return;
     if ($('.pop-over-list').find('.js-export-excel').length) return;
     if ($('.js-export-excel:visible').length) return;
@@ -4250,7 +4253,12 @@ var s4tOpenCardsList = (function () {
 
                 if (state.selection.limited) showSheetSuccessToast('Using loaded cards. Scroll the board and refresh to include more.');
                 state.developers = result.members.map(function (m) { return { name: m.fullName || m.username }; });
-                changedSelection();
+                // Same cards as before: keep the rows on screen instead of building them all again.
+                var rowsKey = JSON.stringify([selectionKey, result.lists, result.members, result.labels, result.cards.map(function (c) {
+                    return [c.id, c.name, c.shortLink, c.closed, c.idList, c.idMembers, c.idLabels];
+                })]);
+                changedSelection(state.rowsKey === rowsKey);
+                state.rowsKey = rowsKey;
                 if (!state.hasUserEditedPreview) showSheetSuccessToast('');
             } catch (_) { showSheetSuccessToast('Could not refresh cards. Try again.'); }
             finally { setLoading(false); }
