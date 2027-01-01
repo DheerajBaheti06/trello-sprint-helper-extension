@@ -2341,6 +2341,10 @@ textarea[data-testid="card-name-input"],
     box-sizing: border-box;
     clear: both;
 }
+/* A card that is all cover has no bottom row: the button sits on the cover's corner, and the title leaves room for it. */
+[data-testid="full-cover-card"]:has(> .s4t-card-peek-footer) { position: relative; }
+[data-testid="full-cover-card"] > .s4t-card-peek-footer { position: absolute; z-index: 11; right: 8px; bottom: 8px; width: auto; margin: 0; }
+[data-testid="full-cover-card"]:has(> .s4t-card-peek-footer) [data-testid="card-name"] { display: block; max-width: calc(100% - 28px); }
 
 /* Dimmed backdrop for focus mode */
 .s4t-card-peek-backdrop {

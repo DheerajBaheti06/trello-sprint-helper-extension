@@ -635,7 +635,7 @@ var s4tCardPeek = (function () {
 
     function getCardSurface(card) {
         if (!card) return null;
-        return card.querySelector('[data-testid="trello-card"], .list-card-details, [data-testid="card-content"]') ||
+        return card.querySelector('[data-testid="trello-card"], [data-testid="full-cover-card"], .list-card-details, [data-testid="card-content"]') ||
                (card.matches && card.matches('[data-testid="trello-card"], .list-card-details') ? card : null) ||
                card.querySelector('a[href*="/c/"]') ||
                card;
@@ -1148,6 +1148,8 @@ var s4tCardPeek = (function () {
         var cardSelector = '[data-testid="list-card"]:not(.placeholder), .list-card:not(.placeholder), [data-testid="trello-card"]';
         var cards = document.querySelectorAll(cardSelector);
         cards.forEach(function (card) {
+            // Outside the view Trello shows only a bare title link. A button inside it would repeat the title; it comes with the full card.
+            if (card.querySelector('[data-testid="minimal-card"]')) return;
             var cardSurface = getCardSurface(card);
             if (!cardSurface) return;
 
