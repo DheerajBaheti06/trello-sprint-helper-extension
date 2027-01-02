@@ -1996,7 +1996,7 @@ textarea[data-testid="card-name-input"],
 #s4t-preferences-rules { margin:0 18px 12px; color:var(--ds-link,#0c66e4); background:transparent; border:0; cursor:pointer; text-decoration:underline; }
 
 
-#s4t-board-tools #s4t-eow-launch { margin:0!important; border-radius:6px!important; }
+#s4t-board-tools :is(#s4t-eow-launch, #s4t-studio-launch) { margin:0!important; border-radius:6px!important; }
 .s4t-comment-jumps { position:fixed; width:30px; height:60px; margin:0; z-index:100; display:flex; flex-direction:column; gap:4px; pointer-events:none; }
 .s4t-comment-jumps[hidden] { display:none!important; }
 .s4t-comment-jumps button { flex:0 0 28px; width:28px; height:28px; padding:5px; display:flex; align-items:center; justify-content:center; border:1px solid var(--ds-border,#b3b9c4); border-radius:8px; box-shadow:0 2px 6px #0003; background:var(--ds-surface-overlay,#fff); color:var(--ds-text,#172b4d); opacity:.85; cursor:pointer; pointer-events:auto; transition:opacity .15s,background .15s,box-shadow .15s; }

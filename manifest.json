@@ -29,6 +29,7 @@
    },
    "description": "Sprint Helper by Dheeraj. Built on TrelloScrum: points, members burndown, Attention filters, weekly updates, Slack previews and card quick view.",
    "host_permissions": [
+      "https://trello.com/*",
       "https://script.google.com/*",
       "https://script.googleusercontent.com/*"
    ],

@@ -299,9 +299,25 @@ function updateBurndownLink() {
             .append('<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 11h18M8 16l2 2 5-5"/></svg>')
             .on('click.s4t', function () { s4tOpenEow(); }).appendTo(toolbar);
     }
+    if (!toolbar.find('#s4t-studio-launch').length) {
+        $('<button type="button" id="s4t-studio-launch" class="s4t-navbar-icon-btn" data-tooltip="Card Studio: edit cards in bulk" aria-label="Card Studio: edit cards in bulk">')
+            .append('<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 10V6a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h5M3 9.500h18M9 9.500V20"/><path d="m14 20 .6-2.600 4.900-4.900 2 2-4.900 4.900z"/></svg>')
+            .on('click.s4t', s4tOpenStudio).appendTo(toolbar);
+    }
     toolbar.find('#s4t-export-launch').remove();
     // All actions mount together at one stable native toolbar anchor.
     if (anchor.previousElementSibling !== toolbar[0]) $(anchor).before(toolbar);
+}
+
+// Card Studio opens in its own tab, which cannot see this page: it is told the board, the theme and the font.
+function s4tOpenStudio() {
+    var theme = document.documentElement.getAttribute('data-color-mode');
+    var dark = theme === 'dark' || (theme === 'auto' && window.matchMedia('(prefers-color-scheme: dark)').matches);
+    try {
+        chrome.runtime.sendMessage({ action: 's4t-open-studio', params: { board: getBoardShortLink(), mode: dark ? 'dark' : 'light', font: s4tPreferences.fontFamily() } });
+    } catch (_) { // The extension was reloaded after this page was opened.
+        s4tConfirm({ title: 'Sprint Helper was updated', question: 'Reload this page to open Card Studio?', note: 'This Trello page still uses the older version.', action: 'Reload' }, function () { window.location.reload(); });
+    }
 }
 
 var cachedBoardData = null;
@@ -5078,7 +5094,7 @@ var s4tOpenCardsList = (function () {
 /* Shared tooltips stay outside scroll containers and dismiss on pointer down. */
 (function () {
     if (typeof document === 'undefined') return;
-    var selector = '#s4t-preferences-launch, #s4t-eow-launch, #s4t-eow-dialog [data-tooltip], #s4t-members-modal [data-tooltip], .s4t-comment-navigator [data-tooltip], .s4t-comment-jumps [data-tooltip], .s4t-comment-layout-toggle[data-tooltip], .s4t-checklist-action, .s4t-checklist-expand, .s4t-card-copy[data-tooltip], .s4t-card-peek-copy-btn[data-tooltip], .s4t-peek-item-name[data-tooltip], #membersBurndownLink, #s4t-attention-controls [data-tooltip], #s4t-cards-launch, #s4t-attention-panel [data-tooltip], #s4t-cards-dialog [data-tooltip], #s4t-export-dialog [data-tooltip], #s4t-sheets-dialog [data-tooltip]';
+    var selector = '#s4t-preferences-launch, #s4t-studio-launch, #s4t-studio [data-tooltip], #s4t-eow-launch, #s4t-eow-dialog [data-tooltip], #s4t-members-modal [data-tooltip], .s4t-comment-navigator [data-tooltip], .s4t-comment-jumps [data-tooltip], .s4t-comment-layout-toggle[data-tooltip], .s4t-checklist-action, .s4t-checklist-expand, .s4t-card-copy[data-tooltip], .s4t-card-peek-copy-btn[data-tooltip], .s4t-peek-item-name[data-tooltip], #membersBurndownLink, #s4t-attention-controls [data-tooltip], #s4t-cards-launch, #s4t-attention-panel [data-tooltip], #s4t-cards-dialog [data-tooltip], #s4t-export-dialog [data-tooltip], #s4t-sheets-dialog [data-tooltip]';
     // In these popups the bubble sits above its control; elsewhere (navbar, card, Export Cards) below it.
     var above = '#s4t-members-modal, #s4t-attention-panel, #s4t-cards-dialog, #s4t-eow-dialog, #s4t-sheets-dialog, .s4t-card-peek-popover';
     var tip, owner, timer, leaveTimer, fadeTimer, pinned = false;

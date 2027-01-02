@@ -246,6 +246,12 @@ async function executeVerifyWebhookUrl(rawUrl, customFetch, bypassCache) {
 
 if (typeof chrome !== 'undefined' && chrome.runtime && chrome.runtime.onMessage) {
     chrome.runtime.onMessage.addListener(function (message, sender, sendResponse) {
+        // Card Studio opens beside the board's tab. A Trello page may not open extension pages itself.
+        if (message && message.action === 's4t-open-studio') {
+            var place = sender && sender.tab ? { index: sender.tab.index + 1, openerTabId: sender.tab.id } : {};
+            chrome.tabs.create(Object.assign({ url: chrome.runtime.getURL('bulk.html') + '?' + new URLSearchParams(message.params) }, place));
+            return;
+        }
         if (message && message.action === 's4t-push-to-sheets') {
             executePushToGoogleSheet(message).then(function (result) {
                 sendResponse(result);
